@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data Trust Confidence — démonstration</title>
+<style>
+:root{
+  --paper:#EDF1E7; --paper-2:#E3E9DC; --ink:#17232B; --ink-soft:#4A5A5F;
+  --rule:#C3D2BC; --rule-hard:#9CB194;
+  --verified:#2F6B4F; --void:#A33A2B; --caution:#B57F1E;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background-image:repeating-linear-gradient(180deg,transparent 0 31px,var(--rule) 31px 32px);
+  background-attachment:local;
+}
+.sheet{max-width:920px;margin:0 auto;padding:0 24px 96px}
+.masthead{padding:64px 0 40px;border-bottom:2px solid var(--ink)}
+.eyebrow{
+  font:600 11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:20px
+}
+h1{
+  font:400 clamp(30px,5.4vw,52px)/1.08 Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  margin:0 0 18px;letter-spacing:-.015em
+}
+.standfirst{max-width:60ch;font-size:17px;color:var(--ink-soft);margin:0}
+.act{padding:56px 0 8px;border-bottom:1px solid var(--rule-hard)}
+.act:last-of-type{border-bottom:0}
+.act-no{
+  font:600 11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.18em;color:var(--void);margin-bottom:14px
+}
+h2{font:400 clamp(22px,3.4vw,30px)/1.2 Georgia,serif;margin:0 0 14px}
+p{max-width:62ch}
+.note{font-size:14.5px;color:var(--ink-soft)}
+/* --- grand livre --- */
+.ledger{margin:34px 0 8px;border-top:1px solid var(--rule-hard)}
+.row{
+  display:grid;grid-template-columns:1fr 96px;gap:16px;align-items:center;
+  padding:12px 0;border-bottom:1px solid var(--rule);
+}
+.row.dim{opacity:.55}
+.asset{font:500 15px/1.3 inherit}
+.sys{font:11px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-top:2px}
+.track{position:relative;height:9px;margin-top:9px;background:var(--paper-2);border-radius:1px}
+.bar{position:absolute;inset:0 auto 0 0;border-radius:1px}
+.bar.before{background:var(--rule-hard)}
+.bar.after{background:var(--void);opacity:.85}
+.bar.ok{background:var(--verified)}
+.val{
+  font:600 15px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+  text-align:right;white-space:nowrap
+}
+.delta{font:12px/1.4 ui-monospace,monospace;color:var(--void);text-align:right;margin-top:5px}
+.delta.flat{color:var(--ink-soft)}
+/* --- tampon --- */
+.stamp{
+  display:inline-block;margin:22px 0 4px;padding:9px 18px;
+  border:2.5px solid currentColor;border-radius:3px;transform:rotate(-2.2deg);
+  font:700 13px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.16em;text-transform:uppercase;opacity:.9
+}
+.stamp.void{color:var(--void)}
+.stamp.ok{color:var(--verified)}
+.stamp small{display:block;font-weight:400;font-size:10px;letter-spacing:.1em;
+  margin-top:5px;opacity:.75}
+/* --- confrontation --- */
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:32px 0 8px;
+  border:1px solid var(--rule-hard)}
+.col{padding:22px}
+.col+.col{border-left:1px solid var(--rule-hard)}
+.col h3{font:600 11px/1 ui-monospace,monospace;letter-spacing:.16em;
+  text-transform:uppercase;margin:0 0 18px;color:var(--ink-soft)}
+.big{font:400 40px/1 Georgia,serif;letter-spacing:-.02em}
+.big.void{color:var(--void)}
+.big.ok{color:var(--verified)}
+.cap{font-size:13.5px;color:var(--ink-soft);margin:8px 0 0;max-width:34ch}
+.verdict{margin:14px 0 0;padding:14px 16px;border-left:3px solid var(--ink);
+  background:var(--paper-2);font-size:15px;max-width:64ch}
+footer{padding:48px 0 0;border-top:2px solid var(--ink);margin-top:56px;
+  font-size:13.5px;color:var(--ink-soft)}
+code{font:13px ui-monospace,SFMono-Regular,Consolas,monospace;
+  background:var(--paper-2);padding:1px 5px;border-radius:2px}
+@media(max-width:620px){
+  .versus{grid-template-columns:1fr}
+  .col+.col{border-left:0;border-top:1px solid var(--rule-hard)}
+  .row{grid-template-columns:1fr 78px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .bar{transition:width .9s cubic-bezier(.22,.61,.36,1)}
+}
+</style></head>
+<body><div class="sheet">
+
+<header class="masthead">
+  <div class="eyebrow">Data Identity Architecture · démonstration exécutable</div>
+  <h1>Une facture compromise laisse&nbsp;une trace.<br>Encore faut-il pouvoir la&nbsp;suivre.</h1>
+  <p class="standfirst">Une facture est créée dans l'ERP, copiée dans le Data Lake,
+  exportée vers Excel, envoyée par courriel, utilisée pour entraîner un modèle,
+  archivée dix ans. Six mois plus tard, on découvre que l'ERP était compromis
+  au moment de sa création. Que valent les données qui en descendent&nbsp;?</p>
+</header>
+
+<section class="act">
+  <div class="act-no">Acte I — la défiance descend</div>
+  <h2>L'incident est déclaré sur l'ERP</h2>
+  <p>Aucune des données dérivées n'est inspectée individuellement. Le seul fait
+  nouveau est une preuve de compromission attachée à la source. Les barres
+  ci-dessous montrent la confiance après réévaluation, et l'écart avec la
+  valeur qui précédait la déclaration.</p>
+
+  <div class="ledger"><div class="row">
+  <div>
+    <div class="asset">Facture — ERP</div>
+    <div class="sys">Système comptable</div>
+    <div class="track"><div class="bar after" style="width:44.9%"></div></div>
+  </div>
+  <div><div class="val">45<span style="opacity:.4">%</span></div><div class="delta">-0.452</div></div>
+</div><div class="row">
+  <div>
+    <div class="asset">Copie — Data Lake</div>
+    <div class="sys">Entrepôt analytique</div>
+    <div class="track"><div class="bar after" style="width:41.5%"></div></div>
+  </div>
+  <div><div class="val">41<span style="opacity:.4">%</span></div><div class="delta">-0.353</div></div>
+</div><div class="row">
+  <div>
+    <div class="asset">Export — Excel</div>
+    <div class="sys">Poste de travail</div>
+    <div class="track"><div class="bar after" style="width:33.0%"></div></div>
+  </div>
+  <div><div class="val">33<span style="opacity:.4">%</span></div><div class="delta">-0.277</div></div>
+</div><div class="row">
+  <div>
+    <div class="asset">Pièce jointe — e-mail</div>
+    <div class="sys">Messagerie</div>
+    <div class="track"><div class="bar after" style="width:31.9%"></div></div>
+  </div>
+  <div><div class="val">32<span style="opacity:.4">%</span></div><div class="delta">-0.164</div></div>
+</div><div class="row">
+  <div>
+    <div class="asset">Jeu d&#x27;entraînement IA</div>
+    <div class="sys">Plateforme ML</div>
+    <div class="track"><div class="bar after" style="width:40.2%"></div></div>
+  </div>
+  <div><div class="val">40<span style="opacity:.4">%</span></div><div class="delta">-0.343</div></div>
+</div><div class="row">
+  <div>
+    <div class="asset">Tableau de bord finance</div>
+    <div class="sys">Business Intelligence</div>
+    <div class="track"><div class="bar after" style="width:41.5%"></div></div>
+  </div>
+  <div><div class="val">41<span style="opacity:.4">%</span></div><div class="delta">-0.353</div></div>
+</div><div class="row">
+  <div>
+    <div class="asset">Archive légale</div>
+    <div class="sys">Coffre-fort 10 ans</div>
+    <div class="track"><div class="bar after" style="width:41.5%"></div></div>
+  </div>
+  <div><div class="val">41<span style="opacity:.4">%</span></div><div class="delta">-0.362</div></div>
+</div><div class="row dim">
+  <div>
+    <div class="asset">Fiche client — CRM</div>
+    <div class="sys">Relation client</div>
+    <div class="track"><div class="bar ok" style="width:87.7%"></div></div>
+  </div>
+  <div><div class="val">88<span style="opacity:.4">%</span></div><div class="delta flat">-0.004</div></div>
+</div><div class="row dim">
+  <div>
+    <div class="asset">Segment marketing</div>
+    <div class="sys">Plateforme campagne</div>
+    <div class="track"><div class="bar ok" style="width:76.2%"></div></div>
+  </div>
+  <div><div class="val">76<span style="opacity:.4">%</span></div><div class="delta flat">-0.005</div></div>
+</div></div>
+
+  <div class="stamp void">Compromis — INC-2026-114
+    <small>7 actifs dégradés</small></div>
+
+  <div class="verdict">La branche CRM partage la même infrastructure mais aucune
+  filiation avec la facture&nbsp;: elle ne bouge pas
+  (2 actifs préservés). La défiance suit le lignage, pas le voisinage.</div>
+</section>
+
+<section class="act">
+  <div class="act-no">Acte II — la légitimité ne s'hérite pas</div>
+  <h2>Une facture jamais validée se déclare fille de six sources fiables</h2>
+  <p>Elle ne porte aucune preuve propre&nbsp;: pas d'attestation, pas de contrôle
+  d'intégrité, pas de validation humaine. Elle déclare simplement six relations
+  vers des actifs bien établis. C'est une manœuvre gratuite pour un attaquant.</p>
+
+  <div class="versus">
+    <div class="col">
+      <h3>Modèle transitif</h3>
+      <div class="big void">65%</div>
+      <p class="cap">La confiance des parents descend jusqu'à elle. La facture
+      forgée atteint un niveau proche de données réellement validées.</p>
+    </div>
+    <div class="col">
+      <h3>Data Trust Confidence</h3>
+      <div class="big ok">17%</div>
+      <p class="cap">L'ascendance déclenche une réévaluation, elle ne transfère
+      rien. Sans preuve propre, la confiance reste à sa présomption d'origine.</p>
+    </div>
+  </div>
+  <p class="note">Les six parents sont à 90&nbsp;% de confiance.
+  Multiplier les relations déclarées ne change pas le résultat&nbsp;: la masse
+  héritée est plafonnée par construction.</p>
+</section>
+
+<section class="act">
+  <div class="act-no">Acte III — pourquoi les deux à la fois</div>
+  <h2>Détecter sans se laisser abuser</h2>
+  <p class="note" style="margin-bottom:22px"><strong>Lecture&nbsp;:</strong>
+  en haut, une valeur <em>basse</em> est le résultat recherché — l'actif
+  compromis doit perdre la confiance. En bas, une valeur <em>basse</em> est
+  également recherchée — la facture fabriquée ne doit rien gagner.</p>
+  <p>Les deux propriétés semblent s'exclure. Un modèle qui propage assez fort
+  pour détecter une compromission propage aussi assez fort pour être trompé.
+  Le DTC les sépare en traitant les deux polarités indépendamment&nbsp;: la
+  défiance se propage amplifiée, la confiance reste bornée.</p>
+
+  <div class="versus">
+    <div class="col">
+      <h3>Jeu d'entraînement IA après incident</h3>
+      <div class="big">60%</div>
+      <p class="cap">Modèle transitif — la confiance recule&nbsp;: la
+      compromission est détectée.</p>
+      <div class="big void" style="margin-top:26px">65%</div>
+      <p class="cap">Mais il accorde <em>davantage</em> à une facture
+      fabriquée qu'à l'actif légitime qu'il vient de dégrader.</p>
+    </div>
+    <div class="col">
+      <h3>Le même actif, sous DTC</h3>
+      <div class="big">40%</div>
+      <p class="cap">Data Trust Confidence — détecte au moins aussi bien.</p>
+      <div class="big ok" style="margin-top:26px">17%</div>
+      <p class="cap">La facture fabriquée reste au plus bas. Détecter et
+      résister ne s'excluent plus.</p>
+    </div>
+  </div>
+
+  <div class="stamp ok">Vérifié — 5 propriétés démontrées
+    <small>proofs_check.py · 5/5</small></div>
+</section>
+
+<footer>
+  <p>Chaque valeur de cette page est calculée à l'exécution par le moteur de
+  référence, à partir du graphe de lignage décrit dans
+  <code>demo_enterprise.py</code>. Aucun chiffre n'est écrit en dur.
+  Régénérer&nbsp;: <code>python3 demo_enterprise.py</code></p>
+  <p>Travaux personnels non publiés. Le modèle, ses démonstrations formelles et
+  ses limites connues sont documentés dans <code>PROPRIETES.md</code> et
+  <code>README.md</code>.</p>
+</footer>
+
+</div></body></html>
