@@ -1,3 +1,5 @@
+**[▶ Voir la démonstration](https://essenam97.github.io/data-trust-confidence/demo/)** — le modèle sur une architecture d'entreprise, en trois actes.
+
 # Data Trust Confidence — implémentation de référence
 
 Implémentation exécutable et reproductible du modèle DTC, avec trois modèles
