@@ -60,6 +60,39 @@ class DTCEngine:
     # cap_ratio = None désactive le plafonnement.
     cap_ratio: float | None = 1.0
 
+    # Mode de tenue des preuves de propagation.
+    #
+    #   "accumulate" : une preuve est AJOUTÉE à chaque événement amont.
+    #                  Vulnérable à la diffamation : un adversaire qui oscille
+    #                  (dégrader / rétablir / dégrader) accumule une masse
+    #                  négative non bornée sur les données aval.
+    #
+    #   "standing"   : une SEULE preuve est maintenue par arête, remplacée en
+    #                  place. L'aval reflète l'ÉTAT courant de l'amont, non
+    #                  l'historique de ses variations. La masse injectée est
+    #                  alors bornée indépendamment du nombre d'événements.
+    #
+    # "standing" est le mode par défaut (cf. Proposition 4).
+    propagation_mode: str = "standing"
+
+    # Plafond ABSOLU sur la masse de propagation POSITIVE d'une donnée.
+    #
+    # La Proposition 1 borne la confiance en fonction de r_x, mais r_x croît
+    # avec le degré ENTRANT — que l'attaquant contrôle, puisqu'il lui suffit
+    # de déclarer un grand nombre de relations vers sa donnée fabriquée.
+    # Mesure : avec 50 parents la donnée franchit le seuil 0.45, avec 200
+    # elle atteint 0.81.
+    #
+    # Ce plafond rend la borne INCONDITIONNELLE : quel que soit le nombre de
+    # parents, la masse positive héritée ne peut dépasser r_cap. Une donnée
+    # sans preuve propre reste alors sous
+    #     P ≤ (r_cap + a·W) / (r_cap + W)
+    # quel que soit le graphe déclaré autour d'elle.
+    #
+    # Aucune contrainte symétrique côté négatif : une donnée dont beaucoup de
+    # sources sont compromises DOIT pouvoir être fortement dégradée.
+    r_cap: float | None = 0.5
+
     evidence: dict[str, list[Evidence]] = field(default_factory=lambda: defaultdict(list))
     audit: list[PropagationRecord] = field(default_factory=list)
 
@@ -69,9 +102,39 @@ class DTCEngine:
 
     def opinion(self, dio: str, t: float) -> Opinion:
         node = self.graph.nodes[dio]
-        return opinion_from_evidence(self.evidence[dio], t,
-                                     base_rate=node.base_rate,
+        evs = self._capped_evidence(dio, t)
+        return opinion_from_evidence(evs, t, base_rate=node.base_rate,
                                      dedup=self.dedup)
+
+    def _capped_evidence(self, dio: str, t: float) -> list[Evidence]:
+        """Applique le plafond absolu sur la masse de propagation positive.
+
+        Les preuves locales ne sont jamais plafonnées : seule la masse héritée
+        par propagation l'est, et uniquement du côté positif.
+        """
+        evs = self.evidence[dio]
+        if self.r_cap is None:
+            return evs
+
+        prop_pos = [e for e in evs
+                    if e.etype == "upstream_change" and e.polarity == POSITIVE]
+        if not prop_pos:
+            return evs
+
+        total = sum(e.mass_at(t) for e in prop_pos)
+        if total <= self.r_cap:
+            return evs
+
+        # Rééchelonnement uniforme pour ramener la somme à r_cap.
+        scale = self.r_cap / total
+        others = [e for e in evs
+                  if not (e.etype == "upstream_change" and e.polarity == POSITIVE)]
+        scaled = [Evidence(etype=e.etype, polarity=e.polarity,
+                           weight=e.weight * scale, timestamp=e.timestamp,
+                           kappa=e.kappa, source_ref=e.source_ref,
+                           origin=e.origin, depth=e.depth)
+                  for e in prop_pos]
+        return others + scaled
 
     def projected(self, dio: str, t: float) -> float:
         return self.opinion(dio, t).projected
@@ -138,6 +201,14 @@ class DTCEngine:
             )
 
             before = self.projected(dst, t)
+
+            if self.propagation_mode == "standing":
+                # Une seule preuve de propagation par arête (src → dst) :
+                # on remplace la précédente au lieu de l'accumuler.
+                self.evidence[dst] = [
+                    e for e in self.evidence[dst]
+                    if not (e.etype == "upstream_change" and e.origin == src)
+                ]
             self.evidence[dst].append(ev)
             after = self.projected(dst, t)
 

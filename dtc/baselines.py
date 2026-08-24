@@ -130,6 +130,31 @@ class DiscountingTrust(_BaseModel):
 class EigenTrustLike(_BaseModel):
     """Propagation transitive globale par itération jusqu'au point fixe.
 
+    ⚠ CE MODÈLE N'EST PAS EIGENTRUST. Nom conservé pour la continuité des
+    résultats, mais à renommer dans toute publication.
+
+    Différences vérifiées par lecture de Kamvar et al. (2003) :
+
+      1. EigenTrust normalise par c_ij = max(s_ij,0)/Σ max(s_ij,0). Le max
+         ÉCRASE toute information négative — l'algorithme ne peut pas
+         propager de la défiance. Ce modèle-ci le peut.
+      2. EigenTrust pondère par le score local de la CIBLE : une donnée sans
+         preuve propre reçoit un poids nul et n'hérite de rien. Ce modèle-ci
+         moyenne les prédécesseurs sans cette pondération.
+      3. EigenTrust repose sur des pairs pré-approuvés, essentiels selon les
+         auteurs pour la convergence et contre les collectifs malveillants.
+         Absents ici.
+
+    Mesures comparatives (scénario lineage_compromise, seed 42) :
+
+        EigenTrust fidèle              AUC 0.507   uplift 0.000
+        EigenTrust fidèle + pré-app.   AUC 0.556   uplift 0.000
+        ce modèle                      AUC 1.000   uplift 0.578
+
+    Ce modèle est donc une baseline transitive RENFORCÉE, plus favorable que
+    l'algorithme original. L'écart est conservateur — il rend la comparaison
+    plus difficile pour le DTC, pas plus facile.
+
         t_x  =  (1-α) · Σ_{y→x} w_yx · t_y  +  α · local_x
 
     Les poids w sont normalisés sur les prédécesseurs. α est le poids accordé
