@@ -35,6 +35,16 @@ rétablissements pour accumuler de la défiance en aval.
 Le mode 'standing' referme la vulnérabilité sans renoncer à
 l'amplification qui donne au DTC son pouvoir de détection.
 
+L'amplitude ne compense pas la répétition. Impulsion UNIQUE,
+d'intensité croissante, confiance moyenne des 30 victimes :
+
+  amplitude   P victimes
+------------------------
+         ×1        0.879
+         ×2        0.879
+         ×8        0.879
+        ×32        0.880
+
 ==========================================================================
 ADVERSE 4 — BLANCHIMENT
 ==========================================================================

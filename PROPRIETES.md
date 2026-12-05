@@ -298,11 +298,13 @@ attaque pour laquelle elle n'avait pas été explicitement pensée.
 Une seconde limite, découverte par les scénarios adverses.
 
 **Symptôme.** En compromission *partielle* — seule une fraction des données
-issues de la source est réellement touchée — le DTC s'effondrait à AUC 0.555,
+issues de la source est réellement touchée — le DTC s'effondrait à AUC 0.543,
 nettement en dessous de `static` (0.788) qui ne propage rien du tout. La
 propagation *nuisait*.
 
-**Diagnostic.** Masses de preuve mesurées sur les données enfants :
+**Diagnostic.** Masses de preuve relevées sur quatre données enfants d'un seul
+graphe, à titre d'illustration du mécanisme. Relevé ponctuel, non reproduit par
+un script — contrairement aux tables qui suivent.
 
 ```
 donnée    touchée   r local   s local   s propagé      P
@@ -327,19 +329,21 @@ Calibration du plafond (jeu de calibration + scénario partiel seeds 0–7) :
 
 ```
    cap   AUC total   FP total   AUC partiel
- aucun       0.971      12.6%         0.555
-   2.0       0.970      12.6%         0.643
-   1.0       0.965      10.2%         0.791
-   0.4       0.919       9.1%         0.791
-  0.15       0.771       9.1%         0.791
+ aucun       0.994      16.3%         0.543
+   2.0       0.994      15.3%         0.726
+   1.0       0.989      10.5%         0.791
+   0.4       0.933       9.1%         0.789
+  0.15       0.787       9.1%         0.788
 ```
 
+Reproductible par `python3 partial_fp.py`, section A0.
+
 `cap_ratio = 1.0` est retenu : il restaure la performance en compromission
-partielle (0.555 → 0.791) au prix de 0.006 d'AUC en compromission totale, et
-réduit au passage les faux positifs. Le plafond rendant l'amplification moins
+partielle (0.543 → 0.791) au prix de 0.005 d'AUC en compromission totale, et
+réduit au passage les faux positifs de 16.3 % à 10.5 %. Le plafond rendant l'amplification moins
 risquée, la calibration sélectionne ensuite `γ⁻ ×48` au lieu de `×16`.
 
-Vérification sur seeds disjoints (100–119) : DTC 0.771 contre `static` 0.779,
+Vérification sur seeds disjoints (100–119) : DTC 0.783 contre `static` 0.779,
 soit une quasi-parité — l'effondrement est corrigé.
 
 ---
@@ -395,7 +399,8 @@ impulsions    static  discounting  eigentrust   dtc accumulate   dtc standing
 ```
 
 L'amplitude ne compense pas la répétition : une impulsion unique d'intensité
-croissante (×1 à ×32) laisse la confiance des victimes à 0.876, inchangée.
+croissante (×1 à ×32) laisse la confiance des victimes à 0.879, inchangée
+(0.880 à ×32).
 
 ### Vérification sur lignage réel
 
@@ -496,34 +501,40 @@ dégradée autant qu'une copie directe.
 **Hypothèse réfutée.** Balayage conjoint sur le jeu de calibration :
 
 ```
-γ⁻ ×16 :  ρ=1.0 → AUC 0.971, FP 12.6 %
-          ρ=0.6 → AUC 0.893, FP 11.5 %
-          ρ=0.3 → AUC 0.820, FP 11.4 %
+ρ = 1.0  →  AUC 0.989, FP 10.5 %
+ρ = 0.8  →  AUC 0.987, FP 10.5 %
+ρ = 0.6  →  AUC 0.971, FP 10.5 %
+ρ = 0.3  →  AUC 0.886, FP 10.5 %
 ```
 
-(balayage antérieur au plafonnement)
+Reproductible par `python3 sweep.py`, sous la configuration publiée.
 
-`ρ` dégrade la détection bien plus vite qu'il ne réduit les faux positifs.
-Le meilleur point admissible reste `ρ = 1.0`, c'est-à-dire sans modulation.
+`ρ` dégrade la détection et ne réduit **pas du tout** les faux positifs, qui
+restent à 10.5 % sur toute la plage. Le meilleur point admissible est donc
+`ρ = 1.0`, sans modulation. Sous la configuration antérieure au plafonnement,
+la réduction des faux positifs existait mais restait marginale (12.6 % à
+11.4 %) pour une perte d'AUC de 0.151.
 
 **Diagnostic.** Les faux positifs ne proviennent pas de la propagation
 lointaine. Mesure des scores moyens des données saines :
 
 ```
 modèle          P̄ saines   P̄ affectées   faux pos.
-static             0.611         0.581       9.4 %
-discounting        0.553         0.507       9.4 %
-eigentrust         0.696         0.452       0.0 %
-dtc                0.582         0.318      15.6 %
+static             0.612         0.582       9.8 %
+discounting        0.551         0.509       9.8 %
+eigentrust         0.695         0.455       0.0 %
+dtc                0.593         0.337      13.1 %
 ```
 
-`static` ne propage rien et affiche déjà 9.4 % de faux positifs : c'est un
+Reproductible par `python3 validate.py`.
+
+`static` ne propage rien et affiche déjà 9.8 % de faux positifs : c'est un
 **plancher intrinsèque** aux preuves locales (`transformation_opaque`,
 `base_rate` bas). La propagation du DTC n'ajoute qu'environ 6 points.
 
 Surtout, le 0 % d'EigenTrust n'est pas un mérite indépendant : il porte les
-données saines à 0.696 alors que leurs preuves propres n'en justifient que
-0.611. Il les **gonfle** par héritage. C'est exactement le mécanisme qui lui
+données saines à 0.695 alors que leurs preuves propres n'en justifient que
+0.612. Il les **gonfle** par héritage. C'est exactement le mécanisme qui lui
 donne un uplift d'injection de 0.578.
 
 > **À retenir pour la rédaction.** L'avantage apparent d'EigenTrust sur les

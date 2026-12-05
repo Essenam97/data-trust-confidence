@@ -148,8 +148,11 @@ def laundering_value(mode: str, k: int = 500) -> float:
 
 
 def partial(mode: str):
+    """Compromission partielle sur les seeds du protocole adverse (100–119),
+    de sorte que les chiffres soient directement comparables à ceux de
+    RESULTATS_ADVERSES.txt et de la table de coût de PROPRIETES.md."""
     a, f = [], []
-    for s in [101, 202, 303, 404, 505]:
+    for s in range(100, 120):
         scn = partial_compromise(seed=s)
         m = DTCEngine(graph=scn.graph, propagation_mode=mode)
         for t, dio, ev in scn.timeline:
@@ -211,12 +214,15 @@ def main() -> None:
     print(f"\n{'mode':<18}{'AUC':>8}{'FP':>8}{'uplift':>9}{'diffam.':>9}"
           f"{'blanch.':>9}{'part. AUC':>11}{'part. FP':>10}")
     print("-" * 82)
-    for mode in ["standing", "standing_release"]:
+    for mode in ["accumulate", "standing", "standing_release"]:
         a, f = detection(mode)
         pa, pf = partial(mode)
         print(f"{mode:<18}{a:>8.3f}{f:>8.1%}{uplift(mode):>9.3f}"
               f"{slander_rate(mode):>9.0%}{laundering_value(mode):>9.4f}"
               f"{pa:>11.3f}{pf:>10.0%}")
+    print("\nLa ligne `accumulate` rappelle ce que le mode écarté par la")
+    print("Proposition 4 donnait : meilleure détection, mais 100 % des données")
+    print("légitimes bloquées sous diffamation.")
     print("\n`standing_release` est identique à `standing` sur les sept")
     print("grandeurs publiées. Il est donc le mode par défaut : même")
     print("comportement mesuré, hystérésis fermée.")

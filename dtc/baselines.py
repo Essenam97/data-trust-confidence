@@ -145,11 +145,24 @@ class EigenTrustLike(_BaseModel):
          auteurs pour la convergence et contre les collectifs malveillants.
          Absents ici.
 
-    Mesures comparatives (scénario lineage_compromise, seed 42) :
+    Mesures comparatives, reproductibles par `python3 eigentrust_check.py`.
+    L'implémentation fidèle est dans `dtc/eigentrust.py`, avec les trois
+    décisions de transport sur un graphe de lignage qu'elle suppose.
 
-        EigenTrust fidèle              AUC 0.507   uplift 0.000
-        EigenTrust fidèle + pré-app.   AUC 0.556   uplift 0.000
-        ce modèle                      AUC 1.000   uplift 0.578
+    Scénario lineage_compromise, seed 42 :
+
+        EigenTrust fidèle              AUC 0.507   uplift  0.000
+        EigenTrust fidèle + pré-app.   AUC 0.500   uplift −0.500
+        ce modèle                      AUC 1.000   uplift  0.578
+
+    Sur les 20 graphes d'évaluation :
+
+        EigenTrust fidèle              AUC 0.526   (écart-type 0.033)
+        EigenTrust fidèle + pré-app.   AUC 0.500   (écart-type 0.000)
+        ce modèle                      AUC 1.000   (écart-type 0.001)
+
+    Toute publication doit citer 0.526 pour le jeu d'évaluation et 0.507 pour
+    le seul graphe seed 42 : ce sont deux grandeurs différentes.
 
     Ce modèle est donc une baseline transitive RENFORCÉE, plus favorable que
     l'algorithme original. L'écart est conservateur — il rend la comparaison

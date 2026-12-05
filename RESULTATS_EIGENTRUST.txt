@@ -1,0 +1,45 @@
+============================================================================
+EIGENTRUST FIDÈLE — SCÉNARIO DE RÉFÉRENCE (seed 42)
+============================================================================
+
+Même graphe que celui cité dans la docstring de baselines.py.
+
+modèle                        AUC    uplift
+-------------------------------------------
+static                      0.603     0.000
+eigentrust fidèle           0.507     0.000
+eigentrust + pré-app.       0.500    -0.500
+transitif (dépôt)           1.000     0.578
+dtc                         0.998     0.009
+
+============================================================================
+SUR LES 20 GRAPHES D'ÉVALUATION
+============================================================================
+
+modèle                    AUC moy.  écart-type     min     max
+--------------------------------------------------------------
+static                       0.610       0.070   0.518   0.772
+eigentrust fidèle            0.526       0.033   0.490   0.592
+eigentrust + pré-app.        0.500       0.000   0.500   0.500
+transitif (dépôt)            1.000       0.001   0.997   1.000
+dtc                          0.957       0.082   0.663   1.000
+
+============================================================================
+LECTURE
+============================================================================
+
+L'EigenTrust fidèle ne peut pas propager la défiance : la
+normalisation `max(s,0)` écrase toute information négative. Sa
+confiance est une centralité de vecteur propre sur le graphe de
+lignage, qui mesure la position d'une donnée, pas son état. Une
+source compromise garde donc son rang.
+
+Il ne s'agit pas d'un défaut de l'algorithme : EigenTrust a été
+conçu pour un réseau de pairs où la défiance se manifeste par
+l'absence de notes positives, pas pour un graphe de lignage où elle
+doit circuler. La baseline du dépôt lève cette limitation, ce qui en
+fait un modèle transitif RENFORCÉ — et donc une comparaison plus
+difficile pour le DTC, pas plus facile.
+
+C'est la raison de ne pas appeler cette baseline EigenTrust dans
+une publication, et de citer les deux chiffres séparément.

@@ -54,8 +54,13 @@ pour douteuse alors que sa source est tenue pour fiable.
 
 mode                   AUC      FP   uplift  diffam.  blanch.  part. AUC  part. FP
 ----------------------------------------------------------------------------------
-standing             0.957   13.1%    0.009       0%   0.3200      0.817      100%
-standing_release     0.957   13.1%    0.009       0%   0.3200      0.817      100%
+accumulate           0.970   14.7%    0.009     100%   0.3200      0.771      100%
+standing             0.957   13.1%    0.009       0%   0.3200      0.783      100%
+standing_release     0.957   13.1%    0.009       0%   0.3200      0.783      100%
+
+La ligne `accumulate` rappelle ce que le mode écarté par la
+Proposition 4 donnait : meilleure détection, mais 100 % des données
+légitimes bloquées sous diffamation.
 
 `standing_release` est identique à `standing` sur les sept
 grandeurs publiées. Il est donc le mode par défaut : même

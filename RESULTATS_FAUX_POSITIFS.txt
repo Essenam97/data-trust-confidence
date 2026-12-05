@@ -1,4 +1,26 @@
 ============================================================================
+A0 — CALIBRATION DU PLAFOND (RAPPEL, JEU DE CALIBRATION)
+============================================================================
+
+Chiffres ayant servi à CHOISIR `cap_ratio`, cités dans
+PROPRIETES.md. Compromission totale sur le jeu de calibration,
+compromission partielle sur les seeds 0–7. Ce ne sont pas des
+résultats d'évaluation.
+
+    cap  AUC total  FP total  AUC partiel
+-----------------------------------------
+  aucun      0.994     16.3%        0.543
+    2.0      0.994     15.3%        0.726
+    1.0      0.989     10.5%        0.791
+    0.4      0.933      9.1%        0.789
+   0.15      0.787      9.1%        0.788
+
+`static` en compromission partielle, mêmes seeds : 0.788
+
+`cap_ratio = 1.0` est retenu : sans plafond le DTC tombe sous
+`static`, que la propagation dessert alors au lieu de l'aider.
+
+============================================================================
 A — AUCUN PLAFOND RELATIF NE SATISFAIT LES DEUX RÉGIMES
 ============================================================================
 
