@@ -1,5 +1,3 @@
-**[▶ Voir la démonstration](https://essenam97.github.io/data-trust-confidence/demo/)** — le modèle sur une architecture d'entreprise, en trois actes.
-
 # Data Trust Confidence — implémentation de référence
 
 Implémentation exécutable et reproductible du modèle DTC, avec trois modèles
@@ -12,6 +10,7 @@ Aucune dépendance externe (bibliothèque standard Python uniquement).
 python3 validate.py        # protocole principal — calibration / évaluation séparées
 python3 proofs_check.py    # vérification empirique des propositions 1, 2, 3
 python3 adversarial.py     # scénarios défavorables
+python3 real_lineage.py    # évaluation sur trois lignages réels importés
 python3 run_experiment.py  # exécution rapide sur un jeu unique
 python3 sweep.py           # balayage du facteur d'atténuation
 ```
@@ -54,7 +53,8 @@ eigentrust                1.000           0.578              0 %        0.0 %
 dtc                       0.957           0.009              0 %       14.7 %
 ```
 
-Contrôle de surajustement : écart calibration/évaluation +0.017 — négligeable, sur des topologies (profondeur,
+Contrôle de surajustement : AUC 0.989 en calibration contre 0.957 en
+évaluation, soit un écart de +0.032 — négligeable, sur des topologies (profondeur,
 ramification, nombre de sources) tirées aléatoirement et jamais vues.
 
 Les modèles non propagatifs sont immunisés contre l'injection mais détectent
@@ -139,6 +139,79 @@ exactement le mécanisme qui lui donne 0.578 d'uplift d'injection.
 
 ---
 
+## Évaluation sur lignage réel
+
+Trois graphes importés sans retouche depuis des artefacts de plateformes de
+données publiques : deux projets dbt (`manifest.json` produit par `dbt parse`)
+et un flux d'événements OpenLineage. Provenance, commits et procédure de
+régénération dans `lineage/README.md`. Détail des mesures dans
+`RESULTATS_LIGNAGE_REEL.txt`.
+
+Rien n'est saisi à la main. Les arêtes viennent du graphe de dépendances de la
+plateforme. Les cinq types de relations, qui ne figurent dans aucun des deux
+formats, sont inférés du SQL enregistré par la plateforme. La densité de preuve
+locale vient des tests que les équipes ont réellement écrits : un modèle couvert
+par six tests reçoit six preuves, un modèle sans test n'en reçoit aucune.
+
+Topologie mesurée :
+
+| | nœuds | arêtes | profondeur | entrées | preuves / nœud |
+|---|---|---|---|---|---|
+| jaffle shop (classique) | 8 | 8 | 2 | 3 | 3.62 |
+| jaffle shop (3.0) | 19 | 17 | 4 | 7 | 2.58 |
+| OpenLineage food delivery | 13 | 13 | 4 | 8 | 2.08 |
+
+**Compromission** — chaque point d'entrée est compromis à son tour, 17 cas au
+total, sa descendance servant de vérité terrain :
+
+```
+modèle          AUC moy.   écart-type     min   faux pos.   marge
+-----------------------------------------------------------------
+static             0.468        0.253   0.200       0.0 %   0.108
+discounting        0.947        0.067   0.829       0.0 %   0.170
+transitif          0.978        0.040   0.871       0.0 %   0.200
+dtc                1.000        0.000   1.000       0.0 %   0.361
+```
+
+La marge est l'écart des moyennes de `P` entre population saine et population
+affectée ; elle sépare des modèles que l'AUC ne distingue plus.
+
+À noter : `static` descend à 0.228 sur le graphe OpenLineage, soit **sous le
+hasard**. Les données dérivées y portent moins de preuves locales que les
+entrées, donc un modèle qui ignore le lignage classe la descendance d'une source
+compromise au-dessus des données saines. C'est un argument pour la propagation
+qui ne pouvait pas apparaître sur les graphes synthétiques, où la densité de
+preuve est homogène par construction.
+
+**Injection** — une donnée fabriquée déclarée issue de toutes les données
+réelles du graphe, sans aucune preuve propre. Le modèle transitif lui accorde
++0.226 de confiance par la seule ascendance, le DTC entre +0.016 et +0.044. Le
+front de Pareto obtenu sur données synthétiques tient sur du lignage réel.
+
+**Diffamation** — impulsions appariées sur l'entrée de plus fort rayonnement,
+aucune donnée aval compromise. Le taux de blocage ne croît pas avec le nombre
+d'impulsions : 0 % à 6, 20 et 50 impulsions sur les deux projets dbt, 8.3 % à 6
+impulsions puis 0 % à 20 et 50 sur le graphe OpenLineage. C'est la Proposition 4
+vérifiée hors du scénario qui l'a motivée.
+
+**Ce que le lignage réel n'a pas confirmé.** Le typage des relations inféré du
+SQL ne change pas le résultat : en forçant toutes les arêtes à `derivation`,
+l'AUC est identique et la marge varie de +0.002. Ces graphes sont trop peu
+profonds (2 à 4) pour que le barème à cinq niveaux ait un effet mesurable. Le
+barème reste justifié par construction, pas par cette mesure.
+
+**Ce que le lignage réel a révélé.** Le mode `standing` évalue le seuil `θ`
+*avant* de remplacer la preuve tenue sur l'arête. Un retour à la normale
+d'amplitude inférieure à `θ` ne remplace donc rien, et la preuve négative
+précédente demeure alors que l'amont est rétabli. Une variante corrigeant ce
+point a été implémentée (`propagation_mode="standing_state"`, poids négatif
+indexé sur l'écart au plus haut niveau atteint) : elle est **plus mauvaise**,
+11 % à 43 % des données aval restant bloquées, parce qu'une baisse durable de
+l'amont y devient un blocage permanent de l'aval. Le mode est conservé dans le
+code, désactivé, comme résultat négatif.
+
+---
+
 ## Scénarios adverses
 
 **Compromission partielle** (seules 40 % des données issues de la source sont
@@ -210,7 +283,11 @@ attendre suffirait à blanchir une donnée compromise.
    structure que la propagation transitive est conçue pour trouver. Cela
    valorise la quasi-parité du DTC mais interdit toute conclusion générale.
 
-2. **Données entièrement synthétiques.** Aucune validation sur un lignage réel.
+2. **L'évaluation statistique reste synthétique.** Les trois lignages réels
+   importés comptent 8 à 19 nœuds et donnent 17 cas de compromission ; les
+   lignages de production de grande taille ne sont pas publiés. Ils établissent
+   que le modèle fonctionne sur des topologies qu'il n'a pas choisies, pas une
+   distribution de performance.
 
 3. **`discounting` n'est pas vulnérable à l'injection** dans cette
    implémentation, l'opérateur étant multiplicatif. Le DTC ne le surpasse donc
@@ -225,6 +302,20 @@ attendre suffirait à blanchir une donnée compromise.
 
 6. **Nombreux paramètres** (`γ`, `θ`, `λ`, `a_base`, `cap_ratio`). Seuls `γ⁻`,
    `ρ` et `cap_ratio` ont fait l'objet d'un balayage.
+
+7. **Un adversaire qui peut déclarer des preuves dégrade l'amont pour de bon.**
+   En compensant chaque échec de contrôle par une preuve d'un autre type, à
+   décroissance plus lente, il abaisse durablement le niveau de l'entrée
+   (0.795 → 0.613 mesuré sur lignage réel) et bloque 5.6 % à 33.3 % des données
+   aval. Cette dégradation n'est pas un artefact du mécanisme de propagation :
+   l'amont est réellement moins bien attesté qu'avant. Elle borne l'usage du
+   modèle aux environnements où les preuves sont authentifiées (paramètre
+   `kappa`, laissé à 1.0 dans toutes les expériences).
+
+8. **Hystérésis du mode `standing`.** Le seuil `θ` est évalué avant le
+   remplacement de la preuve tenue : un rétablissement amont d'amplitude
+   inférieure à `θ` ne l'efface pas. Le biais est borné par `γ⁻·θ` et ne croît
+   pas avec le nombre d'événements, mais il existe.
 
 ---
 
@@ -253,12 +344,16 @@ dtc/
   graph.py       graphe de relations, paramètres calibrés, index d'adjacence
   engine.py      moteur DTC — propagation non transitive, plafonnement
   baselines.py   static / discounting / eigentrust (mémoïsés)
-  scenarios.py   4 générateurs de scénarios reproductibles
+  scenarios.py   6 générateurs de scénarios reproductibles
+  importers.py   import dbt manifest / OpenLineage, typage des relations
   experiment.py  harnais et métriques
 
+lineage/            trois lignages réels importés, avec leur provenance
+
 validate.py         protocole principal, jeux séparés
-proofs_check.py     vérification des propositions 1, 2, 3
+proofs_check.py     vérification des propositions 1 à 5
 adversarial.py      compromission partielle, révélation tardive
+real_lineage.py     évaluation sur lignage réel
 run_experiment.py   exécution rapide
 sweep.py            balayage du facteur d'atténuation
 PROPRIETES.md       démonstrations formelles
@@ -274,6 +369,10 @@ PROPRIETES.md       démonstrations formelles
 - [x] Borne face à un adversaire contrôlant la fréquence des événements amont
       — fait, Proposition 4 (mode `standing`)
 - [x] Borne inconditionnelle sur `r_x` côté **positif** — fait, Proposition 5
+- [x] Validation sur un lignage réel — fait, `real_lineage.py` (dbt, OpenLineage)
 - [ ] Réduire les faux positifs en compromission partielle
 - [ ] Sensibilité à `θ_ρ` et `λ_τ`
-- [ ] Validation sur un lignage réel (Apache Atlas, OpenLineage)
+- [ ] Corriger l'hystérésis du mode `standing` sans réintroduire le blocage
+      permanent observé avec `standing_state`
+- [ ] Mesurer l'effet de `kappa < 1` sur la dégradation par preuves non
+      appariées

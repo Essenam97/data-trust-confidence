@@ -397,6 +397,63 @@ impulsions    static  discounting  eigentrust   dtc accumulate   dtc standing
 L'amplitude ne compense pas la répétition : une impulsion unique d'intensité
 croissante (×1 à ×32) laisse la confiance des victimes à 0.876, inchangée.
 
+### Vérification sur lignage réel
+
+Le même modèle d'adversaire appliqué à trois graphes de lignage importés sans
+retouche de plateformes de données publiques (`real_lineage.py`, détail dans
+`lineage/README.md`). L'attaque porte sur l'entrée de plus fort rayonnement de
+chaque graphe ; les preuves de dégradation et de rétablissement sont de même
+type, de même poids et de même taux de décroissance, de sorte que l'entrée
+revient à son niveau et que ce qui reste en aval ne peut venir que de la
+propagation.
+
+```
+lignage                        6 impulsions   20 impulsions   50 impulsions
+dbt jaffle shop (classique)            0 %             0 %             0 %
+dbt jaffle shop (3.0)                  0 %             0 %             0 %
+OpenLineage food delivery            8.3 %             0 %             0 %
+```
+
+L'absence de croissance avec `N` est le contenu de la proposition. Le 8.3 %
+isolé correspond à une donnée sur douze, à six impulsions : la dernière preuve
+tenue n'a pas encore perdu assez de masse par décroissance au moment de
+l'évaluation. Il disparaît à vingt impulsions, l'horizon d'évaluation étant
+alors plus éloigné.
+
+### Hystérésis — défaut identifié
+
+Le seuil `θ` est évalué **avant** le retrait de la preuve tenue. Un
+rétablissement amont d'amplitude `|ΔP| < θ` ne déclenche donc aucun
+remplacement, et la preuve négative précédente demeure alors que l'amont est
+revenu à son niveau. Le biais sur la masse portée par `x` est majoré par
+`γ⁻_max·θ` par arête et ne croît pas avec `N`, l'invariant d'unicité restant
+vrai. Il n'est pas nul.
+
+Une variante indexant le poids négatif sur l'état courant plutôt que sur le
+dernier écart a été implémentée et mesurée
+(`propagation_mode="standing_state"` : poids `γ⁻·(ref_y − P_y)`, où `ref_y` est
+le plus haut niveau atteint par `y`). Elle supprime l'hystérésis et se révèle
+**nettement moins bonne** :
+
+```
+à 20 impulsions                standing   standing_state
+dbt jaffle shop (classique)         0 %            42.9 %
+dbt jaffle shop (3.0)               0 %            11.1 %
+OpenLineage food delivery           0 %            33.3 %
+```
+
+Les trois valeurs de la colonne `standing_state` sont les mêmes à 6, 20 et 50
+impulsions : le blocage ne dépend pas du nombre d'attaques, il dépend de l'état
+durable de l'amont.
+
+Raison : une référence monotone ne pardonne pas. Dès que l'amont s'établit
+durablement sous son meilleur niveau — ce que l'adversaire obtient avec une
+série d'impulsions appariées, puisque les masses ne se compensent jamais
+exactement — l'écart devient permanent et le blocage aval avec lui. Indexer la
+propagation négative sur l'état courant transforme donc la diffamation
+transitoire en déni de service durable. Le mode est conservé dans le code,
+désactivé par défaut, pour que ce résultat négatif reste reproductible.
+
 ### Portée
 
 Cette vulnérabilité est **propre au DTC**. Elle n'existe ni dans le modèle de

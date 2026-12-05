@@ -1,0 +1,540 @@
+{
+ "format": "dtc-lineage-bundle/1",
+ "source": "dbt:jaffle_shop",
+ "provenance": {
+  "depot": "https://github.com/dbt-labs/jaffle-shop",
+  "commit": "5beb145b00f5465ec759cfcdd9745e858818cf95",
+  "artefact": "target/manifest.json produit par dbt parse",
+  "dbt": "dbt-core 1.12.8, adaptateur duckdb 1.11.1",
+  "note": "graphe derive : le depot amont ne porte pas de fichier de licence, le manifest complet n a donc pas ete redistribue"
+ },
+ "nodes": [
+  {
+   "dio": "raw_customers",
+   "base_rate": 0.6,
+   "label": "source"
+  },
+  {
+   "dio": "raw_orders",
+   "base_rate": 0.6,
+   "label": "source"
+  },
+  {
+   "dio": "raw_items",
+   "base_rate": 0.6,
+   "label": "source"
+  },
+  {
+   "dio": "raw_stores",
+   "base_rate": 0.6,
+   "label": "source"
+  },
+  {
+   "dio": "raw_products",
+   "base_rate": 0.6,
+   "label": "source"
+  },
+  {
+   "dio": "raw_supplies",
+   "base_rate": 0.6,
+   "label": "source"
+  },
+  {
+   "dio": "metricflow_time_spine",
+   "base_rate": 0.45,
+   "label": "model"
+  },
+  {
+   "dio": "orders",
+   "base_rate": 0.45,
+   "label": "model"
+  },
+  {
+   "dio": "order_items",
+   "base_rate": 0.45,
+   "label": "model"
+  },
+  {
+   "dio": "customers",
+   "base_rate": 0.45,
+   "label": "model"
+  },
+  {
+   "dio": "locations",
+   "base_rate": 0.45,
+   "label": "model"
+  },
+  {
+   "dio": "products",
+   "base_rate": 0.45,
+   "label": "model"
+  },
+  {
+   "dio": "supplies",
+   "base_rate": 0.45,
+   "label": "model"
+  },
+  {
+   "dio": "stg_locations",
+   "base_rate": 0.45,
+   "label": "model"
+  },
+  {
+   "dio": "stg_supplies",
+   "base_rate": 0.45,
+   "label": "model"
+  },
+  {
+   "dio": "stg_products",
+   "base_rate": 0.45,
+   "label": "model"
+  },
+  {
+   "dio": "stg_customers",
+   "base_rate": 0.45,
+   "label": "model"
+  },
+  {
+   "dio": "stg_order_items",
+   "base_rate": 0.45,
+   "label": "model"
+  },
+  {
+   "dio": "stg_orders",
+   "base_rate": 0.45,
+   "label": "model"
+  }
+ ],
+ "edges": [
+  {
+   "src": "order_items",
+   "dst": "orders",
+   "rel": "aggregation"
+  },
+  {
+   "src": "stg_orders",
+   "dst": "orders",
+   "rel": "aggregation"
+  },
+  {
+   "src": "stg_order_items",
+   "dst": "order_items",
+   "rel": "aggregation"
+  },
+  {
+   "src": "stg_orders",
+   "dst": "order_items",
+   "rel": "aggregation"
+  },
+  {
+   "src": "stg_products",
+   "dst": "order_items",
+   "rel": "aggregation"
+  },
+  {
+   "src": "stg_supplies",
+   "dst": "order_items",
+   "rel": "aggregation"
+  },
+  {
+   "src": "orders",
+   "dst": "customers",
+   "rel": "aggregation"
+  },
+  {
+   "src": "stg_customers",
+   "dst": "customers",
+   "rel": "aggregation"
+  },
+  {
+   "src": "stg_locations",
+   "dst": "locations",
+   "rel": "transformation"
+  },
+  {
+   "src": "stg_products",
+   "dst": "products",
+   "rel": "transformation"
+  },
+  {
+   "src": "stg_supplies",
+   "dst": "supplies",
+   "rel": "transformation"
+  },
+  {
+   "src": "raw_stores",
+   "dst": "stg_locations",
+   "rel": "transformation"
+  },
+  {
+   "src": "raw_supplies",
+   "dst": "stg_supplies",
+   "rel": "transformation"
+  },
+  {
+   "src": "raw_products",
+   "dst": "stg_products",
+   "rel": "transformation"
+  },
+  {
+   "src": "raw_customers",
+   "dst": "stg_customers",
+   "rel": "transformation"
+  },
+  {
+   "src": "raw_items",
+   "dst": "stg_order_items",
+   "rel": "transformation"
+  },
+  {
+   "src": "raw_orders",
+   "dst": "stg_orders",
+   "rel": "transformation"
+  }
+ ],
+ "evidence": [
+  {
+   "t": 1.0,
+   "dio": "raw_customers",
+   "etype": "creation_attested",
+   "polarity": 1,
+   "weight": 2.0
+  },
+  {
+   "t": 1.1,
+   "dio": "raw_orders",
+   "etype": "creation_attested",
+   "polarity": 1,
+   "weight": 2.0
+  },
+  {
+   "t": 1.2,
+   "dio": "raw_items",
+   "etype": "creation_attested",
+   "polarity": 1,
+   "weight": 2.0
+  },
+  {
+   "t": 1.3,
+   "dio": "raw_stores",
+   "etype": "creation_attested",
+   "polarity": 1,
+   "weight": 2.0
+  },
+  {
+   "t": 1.4,
+   "dio": "raw_products",
+   "etype": "creation_attested",
+   "polarity": 1,
+   "weight": 2.0
+  },
+  {
+   "t": 1.5,
+   "dio": "raw_supplies",
+   "etype": "creation_attested",
+   "polarity": 1,
+   "weight": 2.0
+  },
+  {
+   "t": 1.6,
+   "dio": "order_items",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 1.7,
+   "dio": "order_items",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 1.8,
+   "dio": "order_items",
+   "etype": "integrity_check_pass",
+   "polarity": 1,
+   "weight": 1.5
+  },
+  {
+   "t": 1.9,
+   "dio": "orders",
+   "etype": "integrity_check_pass",
+   "polarity": 1,
+   "weight": 1.5
+  },
+  {
+   "t": 2.0,
+   "dio": "customers",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 2.1,
+   "dio": "customers",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 2.2,
+   "dio": "customers",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 2.3,
+   "dio": "customers",
+   "etype": "integrity_check_pass",
+   "polarity": 1,
+   "weight": 1.5
+  },
+  {
+   "t": 2.4,
+   "dio": "orders",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 2.5,
+   "dio": "orders",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 2.6,
+   "dio": "orders",
+   "etype": "integrity_check_pass",
+   "polarity": 1,
+   "weight": 1.5
+  },
+  {
+   "t": 2.7,
+   "dio": "stg_customers",
+   "etype": "integrity_check_pass",
+   "polarity": 1,
+   "weight": 1.5
+  },
+  {
+   "t": 2.8,
+   "dio": "orders",
+   "etype": "integrity_check_pass",
+   "polarity": 1,
+   "weight": 1.5
+  },
+  {
+   "t": 2.9,
+   "dio": "orders",
+   "etype": "integrity_check_pass",
+   "polarity": 1,
+   "weight": 1.5
+  },
+  {
+   "t": 3.0,
+   "dio": "stg_locations",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 3.1,
+   "dio": "stg_locations",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 3.2,
+   "dio": "stg_order_items",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 3.3,
+   "dio": "stg_order_items",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 3.4,
+   "dio": "stg_order_items",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 3.5,
+   "dio": "stg_order_items",
+   "etype": "integrity_check_pass",
+   "polarity": 1,
+   "weight": 1.5
+  },
+  {
+   "t": 3.6,
+   "dio": "stg_orders",
+   "etype": "integrity_check_pass",
+   "polarity": 1,
+   "weight": 1.5
+  },
+  {
+   "t": 3.7,
+   "dio": "stg_orders",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 3.8,
+   "dio": "stg_orders",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 3.9,
+   "dio": "stg_orders",
+   "etype": "integrity_check_pass",
+   "polarity": 1,
+   "weight": 1.5
+  },
+  {
+   "t": 4.0,
+   "dio": "stg_products",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 4.1,
+   "dio": "stg_products",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 4.2,
+   "dio": "stg_customers",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 4.3,
+   "dio": "stg_customers",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 4.4,
+   "dio": "stg_supplies",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 4.5,
+   "dio": "stg_supplies",
+   "etype": "schema_validation",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 4.6,
+   "dio": "metricflow_time_spine",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 4.7,
+   "dio": "orders",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 4.8,
+   "dio": "order_items",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 4.9,
+   "dio": "customers",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 5.0,
+   "dio": "locations",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 5.1,
+   "dio": "products",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 5.2,
+   "dio": "supplies",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 5.3,
+   "dio": "stg_locations",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 5.4,
+   "dio": "stg_supplies",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 5.5,
+   "dio": "stg_products",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 5.6,
+   "dio": "stg_customers",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 5.7,
+   "dio": "stg_order_items",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  },
+  {
+   "t": 5.8,
+   "dio": "stg_orders",
+   "etype": "transformation_traced",
+   "polarity": 1,
+   "weight": 1.0
+  }
+ ]
+}

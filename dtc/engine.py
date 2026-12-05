@@ -68,12 +68,35 @@ class DTCEngine:
     #                  négative non bornée sur les données aval.
     #
     #   "standing"   : une SEULE preuve est maintenue par arête, remplacée en
-    #                  place. L'aval reflète l'ÉTAT courant de l'amont, non
-    #                  l'historique de ses variations. La masse injectée est
-    #                  alors bornée indépendamment du nombre d'événements.
+    #                  place. La masse injectée est bornée indépendamment du
+    #                  nombre d'événements.
     #
-    # "standing" est le mode par défaut (cf. Proposition 4).
+    #   "standing_state" : comme "standing", mais la preuve NÉGATIVE n'est plus
+    #                  fonction du dernier écart observé : son poids vaut
+    #                  gamma_m × (ref_src − P_src), où ref_src est le plus haut
+    #                  niveau de confiance atteint par l'amont. Lorsque l'amont
+    #                  revient à son niveau, l'écart s'annule et la preuve est
+    #                  retirée.
+    #
+    #                  Motif : dans "standing", le seuil theta est évalué AVANT
+    #                  le remplacement. Un retour à la normale d'amplitude
+    #                  inférieure à theta ne remplace donc rien, et la preuve
+    #                  négative précédente demeure alors que l'amont est
+    #                  rétabli. Mesure sur lignage réel : un adversaire qui fait
+    #                  osciller une entrée en amplitude décroissante laisse
+    #                  28,6 % des données aval sous le seuil de décision.
+    #
+    #                  Le côté positif reste gouverné par l'écart, car les
+    #                  Propositions 1 et 5 sont établies sur ce mécanisme.
     propagation_mode: str = "standing"
+
+    # Relâchement du niveau de référence utilisé par "standing_state", par
+    # unité de temps. 0.0 = référence strictement monotone (plus haut niveau
+    # jamais atteint). Une valeur positive laisse la référence redescendre
+    # lentement, ce qui absorbe l'érosion naturelle des preuves par
+    # décroissance temporelle, au prix d'un effacement progressif des
+    # compromissions anciennes.
+    ref_leak: float = 0.0
 
     # Plafond ABSOLU sur la masse de propagation POSITIVE d'une donnée.
     #
@@ -95,6 +118,10 @@ class DTCEngine:
 
     evidence: dict[str, list[Evidence]] = field(default_factory=lambda: defaultdict(list))
     audit: list[PropagationRecord] = field(default_factory=list)
+
+    # Niveau de référence par donnée, pour "standing_state".
+    _ref: dict[str, float] = field(default_factory=dict, repr=False)
+    _ref_t: dict[str, float] = field(default_factory=dict, repr=False)
 
     # ------------------------------------------------------------------
     # Lecture
@@ -147,11 +174,34 @@ class DTCEngine:
         """Ajoute une preuve locale et déclenche éventuellement la propagation."""
         t = ev.timestamp
         before = self.projected(dio, t)
+        self._touch(dio, before, t)
         self.evidence[dio].append(ev)
         after = self.projected(dio, t)
+        self._touch(dio, after, t)
 
         if propagate:
             self._propagate(dio, before, after, t, depth=0, visited={dio})
+
+    def _touch(self, dio: str, p: float, t: float) -> None:
+        """Met à jour le niveau de référence d'une donnée.
+
+        La référence est le plus haut niveau de confiance observé, éventuellement
+        relâché au taux `ref_leak`. Une dégradation ne l'abaisse donc jamais :
+        c'est ce qui permet de mesurer l'écart au niveau normal plutôt que la
+        dernière variation.
+        """
+        if self.propagation_mode != "standing_state":
+            return
+        prev = self._ref.get(dio)
+        if prev is None:
+            self._ref[dio] = p
+            self._ref_t[dio] = t
+            return
+        if self.ref_leak > 0.0:
+            dt = max(0.0, t - self._ref_t.get(dio, t))
+            prev = max(p, prev - self.ref_leak * dt)
+        self._ref[dio] = max(prev, p)
+        self._ref_t[dio] = t
 
     # ------------------------------------------------------------------
     # Propagation non transitive — coeur du modèle
@@ -170,51 +220,82 @@ class DTCEngine:
         if delta == 0.0 or depth >= self.max_depth:
             return
 
+        state_mode = self.propagation_mode == "standing_state"
+        if state_mode:
+            p_now = self.projected(src, t)
+            # Écart au niveau de référence. Positif quand l'amont est dégradé,
+            # nul quand il est à son meilleur niveau connu.
+            gap = max(0.0, self._ref.get(src, p_now) - p_now)
+        else:
+            gap = 0.0
+
         for edge in self.graph.successors(src):
             dst = edge.dst
             if dst in visited:
                 continue                      # anti-cycle
 
             pol = edge.policy
-            if abs(delta) < pol.theta:
-                continue                      # sous le seuil de déclenchement
+            inject = True
 
-            # Asymétrie de précaution : dégradation > amélioration.
-            # Atténuation supplémentaire par distance au foyer (rho^depth).
-            gamma = pol.gamma_m if delta < 0 else pol.gamma_p
-            weight = gamma * abs(delta) * (self.rho ** depth)
-            polarity = NEGATIVE if delta < 0 else POSITIVE
+            if state_mode:
+                if gap >= pol.theta:
+                    weight = pol.gamma_m * gap
+                    polarity = NEGATIVE
+                elif delta >= pol.theta:
+                    weight = pol.gamma_p * delta
+                    polarity = POSITIVE
+                else:
+                    # L'amont est revenu à son niveau de référence : la preuve
+                    # tenue sur cette arête n'a plus d'objet et est retirée.
+                    inject = False
+                    weight, polarity = 0.0, POSITIVE
+            else:
+                if abs(delta) < pol.theta:
+                    continue                  # sous le seuil de déclenchement
+                # Asymétrie de précaution : dégradation > amélioration.
+                gamma = pol.gamma_m if delta < 0 else pol.gamma_p
+                weight = gamma * abs(delta)
+                polarity = NEGATIVE if delta < 0 else POSITIVE
 
-            if self.cap_ratio is not None:
+            # Atténuation par distance au foyer (rho^depth).
+            weight *= self.rho ** depth
+
+            if inject and self.cap_ratio is not None:
                 from .opinion import masses, W_PRIOR
                 r_l, s_l = masses(self.evidence[dst], t, dedup=self.dedup)
                 weight = min(weight, self.cap_ratio * (r_l + s_l + W_PRIOR))
 
-            ev = Evidence(
-                etype="upstream_change",
-                polarity=polarity,
-                weight=weight,
-                timestamp=t,
-                kappa=1.0,
-                origin=src,
-                depth=depth + 1,
-            )
-
             before = self.projected(dst, t)
+            self._touch(dst, before, t)
 
-            if self.propagation_mode == "standing":
+            if self.propagation_mode in ("standing", "standing_state"):
                 # Une seule preuve de propagation par arête (src → dst) :
                 # on remplace la précédente au lieu de l'accumuler.
                 self.evidence[dst] = [
                     e for e in self.evidence[dst]
                     if not (e.etype == "upstream_change" and e.origin == src)
                 ]
-            self.evidence[dst].append(ev)
+
+            if inject:
+                self.evidence[dst].append(Evidence(
+                    etype="upstream_change",
+                    polarity=polarity,
+                    weight=weight,
+                    timestamp=t,
+                    kappa=1.0,
+                    origin=src,
+                    depth=depth + 1,
+                ))
+
             after = self.projected(dst, t)
+            self._touch(dst, after, t)
 
             self.audit.append(PropagationRecord(
                 t=t, src=src, dst=dst, rel=edge.rel,
                 delta=delta, weight=weight, depth=depth + 1))
+
+            if state_mode and after == before:
+                continue      # rien n'a changé en aval : pas de récursion
 
             # Récursion : le changement AVAL peut à son tour propager,
             # mais chaque étape ré-atténue depuis la variation LOCALE réelle.
