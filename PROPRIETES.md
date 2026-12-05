@@ -543,8 +543,11 @@ neutre) afin que le résultat négatif reste reproductible.
       la fréquence des événements amont (plafonnement `r_cap`)
 - [ ] Comportement en régime permanent : convergence ou oscillation de `P`
       sous flux continu de preuves
-- [ ] Sensibilité de l'AUC aux paramètres `θ_ρ` et `λ_τ` (seuls `γ⁻`, `ρ` et
-      `cap_ratio` ont été balayés)
+- [x] Sensibilité de l'AUC à `θ`, `λ` et au taux de base — fait,
+      `sensitivity.py`. Le résultat tient de θ ×0.25 à ×2 et de λ ×0 à ×10 ;
+      la diffamation reste à 0 % aux 20 réglages de la grille jointe.
+- [ ] Sensibilité à la forme des barèmes `θ_ρ` et `λ_τ`, les deux n'ayant été
+      balayés que par un facteur d'échelle commun
 - [ ] Réduire les faux positifs en compromission partielle (100 % : toutes les
       données de la source passent sous le seuil, même si leur *classement*
       reste correct)

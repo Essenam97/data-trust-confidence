@@ -11,6 +11,7 @@ python3 validate.py        # protocole principal — calibration / évaluation s
 python3 proofs_check.py    # vérification empirique des propositions 1, 2, 3
 python3 adversarial.py     # scénarios défavorables
 python3 real_lineage.py    # évaluation sur trois lignages réels importés
+python3 sensitivity.py     # sensibilité à θ, λ et au taux de base
 python3 run_experiment.py  # exécution rapide sur un jeu unique
 python3 sweep.py           # balayage du facteur d'atténuation
 ```
@@ -50,7 +51,7 @@ modèle          détection (AUC ↑)   injection (↓)   diffamation (↓)   fa
 static                    0.610           0.000              0 %        9.8 %
 discounting               0.702           0.000              0 %        9.8 %
 eigentrust                1.000           0.578              0 %        0.0 %
-dtc                       0.957           0.009              0 %       14.7 %
+dtc                       0.957           0.009              0 %       13.1 %
 ```
 
 Contrôle de surajustement : AUC 0.989 en calibration contre 0.957 en
@@ -62,7 +63,7 @@ mal. Le modèle transitif détecte parfaitement mais accorde 0.578 de confiance 
 une donnée entièrement fabriquée — précisément le vecteur d'attaque que
 l'architecture cherche à fermer.
 
-**Le DTC atteint 97 % du pouvoir de détection du modèle transitif tout en
+**Le DTC atteint 96 % du pouvoir de détection du modèle transitif tout en
 conservant une résistance à l'injection comparable aux modèles non
 propagatifs.** Aucune baseline n'occupe ce point.
 
@@ -212,6 +213,44 @@ code, désactivé, comme résultat négatif.
 
 ---
 
+## Sensibilité aux paramètres
+
+Le balayage couvrait `γ⁻`, `ρ` et `cap_ratio` ; θ, λ et le taux de base étaient
+fixés sans justification mesurée. `sensitivity.py` comble ce trou sur les 20
+graphes d'évaluation, `γ⁻` gelé à ×48. Détail dans
+`RESULTATS_SENSIBILITE.txt`.
+
+**θ — seuil de déclenchement.** Le résultat tient de ×0.25 à ×2 : AUC entre
+0.954 et 0.957, faux positifs entre 12.9 % et 13.1 %. À ×4 l'AUC tombe à 0.788,
+à ×8 à 0.643 — soit la valeur du modèle statique. L'explication est mécanique :
+au-delà de θ ≈ 0.20 la plupart des variations amont ne franchissent plus le
+seuil, rien ne se propage, et le DTC dégénère vers `static`. Le barème publié
+dispose donc d'un facteur 2 de marge au-dessus et 4 en dessous.
+
+**λ — décroissance temporelle.** Plat sur deux ordres de grandeur : AUC de
+0.923 (λ ×10) à 0.958 (λ ×2), avec 0.939 à λ = 0. Sans décroissance, les faux
+positifs montent à 17.6 %, les preuves négatives locales ne s'effaçant jamais.
+Le meilleur point de la plage est λ ×2, à 0.958 contre 0.957 pour la valeur
+publiée : l'écart est d'un millième et le réglage n'a pas été changé, le jeu
+d'évaluation ne devant servir à aucun choix.
+
+**a — taux de base.** L'AUC est insensible, de 0.952 à 0.958 pour un décalage
+de −0.20 à +0.20. Les faux positifs, eux, vont de 47.6 % à 1.3 %. Autrement
+dit, le taux de faux positifs du DTC est pour l'essentiel déterminé par la
+position du seuil de décision relativement au prior, et non par le mécanisme de
+propagation. C'est la confirmation quantitative du diagnostic déjà posé : à
+13.1 %, ce chiffre mesure un choix de gouvernance, pas une faiblesse du modèle.
+
+**Grille jointe θ × λ.** Vingt réglages, aucune interaction défavorable. Le pire
+point (0.780) est à θ ×4, qui échoue déjà seul ; partout ailleurs l'AUC reste
+entre 0.939 et 0.960.
+
+**Diffamation.** 0 % de données légitimes bloquées à chacun des 20 réglages, y
+compris à λ = 0 et θ ×8. La Proposition 4 ne dépend donc d'aucun de ces trois
+paramètres.
+
+---
+
 ## Scénarios adverses
 
 **Compromission partielle** (seules 40 % des données issues de la source sont
@@ -296,12 +335,15 @@ attendre suffirait à blanchir une donnée compromise.
 4. **La corrélation partielle entre sources n'est pas traitée** — seule la
    duplication exacte l'est, par déduplication sur `source_ref`.
 
-5. **Faux positifs à 14.7 %** en compromission totale, contre 0 % pour
+5. **Faux positifs à 13.1 %** en compromission totale, contre 0 % pour
    EigenTrust — voir la mise en garde ci-dessus sur l'interprétation de ce
    chiffre.
 
-6. **Nombreux paramètres** (`γ`, `θ`, `λ`, `a_base`, `cap_ratio`). Seuls `γ⁻`,
-   `ρ` et `cap_ratio` ont fait l'objet d'un balayage.
+6. **Nombreux paramètres** (`γ`, `θ`, `λ`, `a_base`, `cap_ratio`). Tous ont
+   maintenant été balayés sauf les poids par défaut des types de preuve et
+   `max_depth`. Les cinq valeurs de θ et les onze de λ du barème sont balayées
+   par un facteur commun, pas indépendamment : la forme relative du barème
+   n'est pas testée.
 
 7. **Un adversaire qui peut déclarer des preuves dégrade l'amont pour de bon.**
    En compensant chaque échec de contrôle par une preuve d'un autre type, à
@@ -354,6 +396,7 @@ validate.py         protocole principal, jeux séparés
 proofs_check.py     vérification des propositions 1 à 5
 adversarial.py      compromission partielle, révélation tardive
 real_lineage.py     évaluation sur lignage réel
+sensitivity.py      sensibilité à θ, λ et au taux de base
 run_experiment.py   exécution rapide
 sweep.py            balayage du facteur d'atténuation
 PROPRIETES.md       démonstrations formelles
@@ -371,7 +414,9 @@ PROPRIETES.md       démonstrations formelles
 - [x] Borne inconditionnelle sur `r_x` côté **positif** — fait, Proposition 5
 - [x] Validation sur un lignage réel — fait, `real_lineage.py` (dbt, OpenLineage)
 - [ ] Réduire les faux positifs en compromission partielle
-- [ ] Sensibilité à `θ_ρ` et `λ_τ`
+- [x] Sensibilité à `θ` et `λ` — fait, `sensitivity.py`
+- [ ] Sensibilité à la **forme** des barèmes θ et λ, pas seulement à leur
+      facteur d'échelle commun
 - [ ] Corriger l'hystérésis du mode `standing` sans réintroduire le blocage
       permanent observé avec `standing_state`
 - [ ] Mesurer l'effet de `kappa < 1` sur la dégradation par preuves non
