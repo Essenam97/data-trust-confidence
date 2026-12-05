@@ -88,7 +88,17 @@ class DTCEngine:
     #
     #                  Le côté positif reste gouverné par l'écart, car les
     #                  Propositions 1 et 5 sont établies sur ce mécanisme.
-    propagation_mode: str = "standing"
+    #
+    #   "standing_release" : comme "standing", mais un mouvement amont de signe
+    #                  opposé à la preuve tenue en réduit le poids même s'il
+    #                  n'atteint pas `theta`, au lieu de la laisser intacte.
+    #                  Ferme l'hystérésis sans toucher aux bornes : le
+    #                  mécanisme ne crée jamais de preuve, il n'en retire que.
+    #                  Mode par défaut. Identique à "standing" sur toutes les
+    #                  grandeurs publiées (détection, injection, diffamation,
+    #                  blanchiment, compromission partielle), mesure dans
+    #                  RESULTATS_HYSTERESIS.txt.
+    propagation_mode: str = "standing_release"
 
     # Relâchement du niveau de référence utilisé par "standing_state", par
     # unité de temps. 0.0 = référence strictement monotone (plus haut niveau
@@ -119,6 +129,10 @@ class DTCEngine:
     evidence: dict[str, list[Evidence]] = field(default_factory=lambda: defaultdict(list))
     audit: list[PropagationRecord] = field(default_factory=list)
 
+    # Escompte de corrélation partielle entre sources d'un même groupe.
+    # 1.0 = indépendance complète (valeur de toutes les expériences publiées).
+    rho_corr: float = 1.0
+
     # Niveau de référence par donnée, pour "standing_state".
     _ref: dict[str, float] = field(default_factory=dict, repr=False)
     _ref_t: dict[str, float] = field(default_factory=dict, repr=False)
@@ -131,7 +145,8 @@ class DTCEngine:
         node = self.graph.nodes[dio]
         evs = self._capped_evidence(dio, t)
         return opinion_from_evidence(evs, t, base_rate=node.base_rate,
-                                     dedup=self.dedup)
+                                     dedup=self.dedup,
+                                     rho_corr=self.rho_corr)
 
     def _capped_evidence(self, dio: str, t: float) -> list[Evidence]:
         """Applique le plafond absolu sur la masse de propagation positive.
@@ -251,6 +266,8 @@ class DTCEngine:
                     weight, polarity = 0.0, POSITIVE
             else:
                 if abs(delta) < pol.theta:
+                    if self.propagation_mode == "standing_release":
+                        self._release(src, dst, edge, delta, t, depth, visited)
                     continue                  # sous le seuil de déclenchement
                 # Asymétrie de précaution : dégradation > amélioration.
                 gamma = pol.gamma_m if delta < 0 else pol.gamma_p
@@ -262,13 +279,15 @@ class DTCEngine:
 
             if inject and self.cap_ratio is not None:
                 from .opinion import masses, W_PRIOR
-                r_l, s_l = masses(self.evidence[dst], t, dedup=self.dedup)
+                r_l, s_l = masses(self.evidence[dst], t, dedup=self.dedup,
+                                  rho_corr=self.rho_corr)
                 weight = min(weight, self.cap_ratio * (r_l + s_l + W_PRIOR))
 
             before = self.projected(dst, t)
             self._touch(dst, before, t)
 
-            if self.propagation_mode in ("standing", "standing_state"):
+            if self.propagation_mode in ("standing", "standing_state",
+                                         "standing_release"):
                 # Une seule preuve de propagation par arête (src → dst) :
                 # on remplace la précédente au lieu de l'accumuler.
                 self.evidence[dst] = [
@@ -299,6 +318,50 @@ class DTCEngine:
 
             # Récursion : le changement AVAL peut à son tour propager,
             # mais chaque étape ré-atténue depuis la variation LOCALE réelle.
+            self._propagate(dst, before, after, t,
+                            depth=depth + 1, visited=visited | {dst})
+
+    def _release(self, src: str, dst: str, edge, delta: float, t: float,
+                 depth: int, visited: set[str]) -> None:
+        """Relâche la preuve tenue sur une arête, sous le seuil `theta`.
+
+        Ferme l'hystérésis du mode `standing`. Un mouvement amont de signe
+        opposé à la preuve tenue, mais d'amplitude inférieure à `theta`, ne
+        déclenche aucun remplacement et laisse donc la preuve intacte : l'aval
+        reste dégradé alors que l'amont est rétabli.
+
+        Ici, un tel mouvement réduit la preuve tenue du même facteur `gamma`
+        qui l'a produite, et la retire si le poids devient nul. Le mécanisme ne
+        crée jamais de preuve : il ne peut qu'en diminuer une, ce qui laisse
+        intactes les bornes des Propositions 1, 4 et 5.
+        """
+        held = next((e for e in self.evidence[dst]
+                     if e.etype == "upstream_change" and e.origin == src), None)
+        if held is None or delta == 0.0:
+            return
+        opposed = (delta > 0.0 and held.polarity == NEGATIVE) \
+            or (delta < 0.0 and held.polarity == POSITIVE)
+        if not opposed:
+            return
+
+        pol = edge.policy
+        gamma = pol.gamma_m if held.polarity == NEGATIVE else pol.gamma_p
+        new_w = held.weight - gamma * abs(delta) * (self.rho ** depth)
+
+        before = self.projected(dst, t)
+        self.evidence[dst] = [e for e in self.evidence[dst] if e is not held]
+        if new_w > 0.0:
+            self.evidence[dst].append(Evidence(
+                etype="upstream_change", polarity=held.polarity,
+                weight=new_w, timestamp=t, kappa=1.0,
+                origin=src, depth=held.depth))
+        after = self.projected(dst, t)
+
+        self.audit.append(PropagationRecord(
+            t=t, src=src, dst=dst, rel=edge.rel, delta=delta,
+            weight=max(0.0, new_w), depth=depth + 1))
+
+        if after != before:
             self._propagate(dst, before, after, t,
                             depth=depth + 1, visited=visited | {dst})
 

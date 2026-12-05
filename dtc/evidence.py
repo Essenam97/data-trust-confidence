@@ -69,6 +69,13 @@ class Evidence:
     origin: Optional[str] = None       # DIO amont, si preuve de propagation
     depth: int = 0                     # profondeur de propagation
 
+    # Groupe de sources partiellement corrélées : scanners d'un même éditeur,
+    # services d'un même centre de données, contrôles dérivant d'une même
+    # bibliothèque. Deux preuves de même `cluster` ne sont pas la même
+    # observation — ce serait `source_ref` — mais elles ne sont pas
+    # indépendantes pour autant. Voir `masses(rho_corr=...)`.
+    cluster: Optional[str] = None
+
     def __post_init__(self) -> None:
         if self.etype not in EVIDENCE_TYPES:
             raise ValueError(f"type de preuve inconnu : {self.etype}")

@@ -188,7 +188,7 @@ def slander_matched(path, loader, n_pulses, mode="standing"):
 # D — dégradation par preuves NON appariées
 # ---------------------------------------------------------------------------
 
-def degradation_unmatched(path, loader, n_pulses=8, mode="standing"):
+def degradation_unmatched(path, loader, n_pulses=8, mode="standing_release"):
     """Même nombre d'impulsions, mais remédiation d'un autre type.
 
     L'échec de contrôle (décroissance rapide) est compensé par une validation
@@ -337,14 +337,20 @@ def main():
     print("=" * 76)
     print("\nL'adversaire compense chaque échec par une preuve d'un autre type,")
     print("à décroissance plus lente. L'entrée perd durablement du niveau.\n")
-    print(f"{'lignage':<32}{'P entrée avant':>15}{'après':>9}{'aval bloqué':>14}")
-    print("-" * 70)
+    print(f"{'lignage':<30}{'P entrée avant':>15}{'après':>8}"
+          f"{'standing':>11}{'release':>10}")
+    print("-" * 74)
     for label, path, loader in ARTIFACTS:
-        frac, p0, p1, root = degradation_unmatched(path, loader)
-        print(f"{label:<32}{p0:>15.3f}{p1:>9.3f}{frac:>13.1%}")
-    print("\nCette dégradation n'est pas un artefact : l'amont est réellement")
-    print("moins bien attesté qu'avant. Elle borne l'usage du modèle aux")
-    print("environnements où les preuves sont authentifiées (paramètre kappa).")
+        f_old, p0, p1, root = degradation_unmatched(path, loader,
+                                                    mode="standing")
+        f_new, _p0, _p1, _r = degradation_unmatched(path, loader,
+                                                    mode="standing_release")
+        print(f"{label:<30}{p0:>15.3f}{p1:>8.3f}{f_old:>10.1%}{f_new:>10.1%}")
+    print("\nL'entrée perd durablement du niveau dans les deux modes : l'amont")
+    print("est réellement moins bien attesté qu'avant, et ce n'est pas un")
+    print("artefact. En revanche le blocage aval disparaît en mode")
+    print("`standing_release` : il venait de l'hystérésis, pas de la")
+    print("dégradation. Voir hysteresis.py et credibility.py.")
 
 
 if __name__ == "__main__":

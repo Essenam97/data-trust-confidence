@@ -136,12 +136,14 @@ D — DÉGRADATION PAR PREUVES NON APPARIÉES
 L'adversaire compense chaque échec par une preuve d'un autre type,
 à décroissance plus lente. L'entrée perd durablement du niveau.
 
-lignage                          P entrée avant    après   aval bloqué
-----------------------------------------------------------------------
-dbt — jaffle shop (classique)             0.795    0.613        28.6%
-dbt — jaffle shop (3.0)                   0.795    0.613         5.6%
-OpenLineage — food delivery               0.633    0.596        33.3%
+lignage                        P entrée avant   après   standing   release
+--------------------------------------------------------------------------
+dbt — jaffle shop (classique)           0.795   0.613     28.6%      0.0%
+dbt — jaffle shop (3.0)                 0.795   0.613      5.6%      0.0%
+OpenLineage — food delivery             0.633   0.596     33.3%      0.0%
 
-Cette dégradation n'est pas un artefact : l'amont est réellement
-moins bien attesté qu'avant. Elle borne l'usage du modèle aux
-environnements où les preuves sont authentifiées (paramètre kappa).
+L'entrée perd durablement du niveau dans les deux modes : l'amont
+est réellement moins bien attesté qu'avant, et ce n'est pas un
+artefact. En revanche le blocage aval disparaît en mode
+`standing_release` : il venait de l'hystérésis, pas de la
+dégradation. Voir hysteresis.py et credibility.py.

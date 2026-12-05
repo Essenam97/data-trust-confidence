@@ -537,14 +537,142 @@ neutre) afin que le résultat négatif reste reproductible.
 
 ---
 
+## Proposition 6 — Régime permanent sous flux continu
+
+> **Énoncé.** Soit un flux de preuves de même type, de poids `w`, de
+> crédibilité `kappa` et de taux de décroissance `lam > 0`, arrivant à
+> intervalle constant `Δ`. La masse portée par la donnée converge, de façon
+> monotone croissante, vers
+>
+> ```
+> r_inf  =  w · kappa / (1 − exp(−lam·Δ))
+> ```
+>
+> Pour `lam = 0` il n'y a pas de limite : la masse croît linéairement en `N`.
+
+### Démonstration
+
+La preuve émise à `t_n = n·Δ` porte à l'instant `T` la masse
+`w·kappa·exp(−lam·(T − t_n))`. À `T = N·Δ` :
+
+```
+r(N)  =  w·kappa · Σ_{j=0}^{N−1} exp(−lam·j·Δ)
+      =  w·kappa · (1 − q^N) / (1 − q),     q = exp(−lam·Δ)
+```
+
+Pour `lam > 0` on a `q ∈ (0,1)`, donc `r(N)` est croissante en `N` et majorée
+par `w·kappa/(1 − q)` : la suite converge, et sa monotonie exclut toute
+oscillation. Pour `lam = 0`, `q = 1` et la somme vaut `N`. ∎
+
+`P` étant une fonction continue et monotone de `r` à `s` fixé, la convergence
+de `r` entraîne celle de `P`. La question laissée ouverte — convergence ou
+oscillation — est donc tranchée : convergence, sans oscillation, pour toute
+preuve périssable.
+
+### Corollaire — crédibilité critique
+
+> Une source portant une masse négative impérissable `s` et une masse positive
+> propre `r_loc` ne peut être ramenée au seuil `tau` par un flux de preuves de
+> crédibilité `kappa` que si
+>
+> ```
+> kappa  ≥  kappa_c  =  (r_req − r_loc) · (1 − exp(−lam·Δ)) / w
+> avec      r_req    =  (tau·(s + W) − a·W) / (1 − tau)
+> ```
+>
+> En deçà, **aucun nombre de preuves ne suffit.**
+
+`r_req` s'obtient en résolvant `(r + a·W)/(r + s + W) ≥ tau` en `r`. La
+condition `r_inf ≥ r_req − r_loc` donne le reste.
+
+Vérification sur le moteur complet, avec `s = 8` (compromission avérée,
+`lam = 0`), `a = 0.60`, `W = 2`, `tau = 0.45`, et des preuves d'attaque de
+poids `0.3`, `lam = 0.02`, `Δ = 0.2` :
+
+```
+kappa     1.0   0.5   0.3   0.2   0.1   0.075   0.06   0.055   0.05
+preuves     9    18    32    53   154     285    720   échec  échec
+```
+
+La forme close place le basculement à `kappa_c = 0.0559` pour `r_loc = 1.8`,
+masse positive résiduelle de la source aux horizons en jeu. La mesure le situe
+entre 0.055 et 0.060.
+
+**Sens de la borne.** `r_loc` décroît avec le temps, donc `kappa_c` croît : la
+fenêtre la plus favorable à l'adversaire est immédiatement après l'incident.
+La condition de gouvernance doit être vérifiée avec la valeur **maximale** de
+`r_loc`. Prendre `r_loc = 0` donnerait `kappa_c = 0.0798` et laisserait passer
+une attaque à `kappa = 0.06`.
+
+**Portée.** La proposition porte sur un flux de preuves d'un seul type. Un
+adversaire qui alterne les types cumule une limite par type, et la somme n'est
+bornée que par le nombre de types du barème. Le barème est donc le dernier
+garde-fou, et il n'est pas démontré ici.
+
+Vérification : `python3 steady_state.py`.
+
+---
+
+## Borne sur les sources partiellement corrélées
+
+La déduplication sur `source_ref` traite la duplication exacte. Pour la
+corrélation partielle — sources distinctes partageant une infrastructure — le
+mécanisme ajouté escompte géométriquement les preuves d'un même groupe, les
+plus fortes d'abord : la k-ième compte pour `rho_corr^(k−1)`.
+
+> La masse apportée par un groupe de `n` sources est alors majorée par
+>
+> ```
+> m_max / (1 − rho_corr)
+> ```
+>
+> indépendamment de `n`.
+
+C'est la même somme géométrique que la Proposition 6, portée sur les sources au
+lieu du temps. `rho_corr = 1` rend la somme ordinaire, `rho_corr = 0` la
+déduplication exacte étendue au groupe.
+
+Mesure, poids 3.0 par source :
+
+```
+rho_corr      borne   r à 10 sources   r à 500   P à 500
+     0.7     10.000            9.708     9.990     0.908
+     0.5      6.000            5.988     5.994     0.862
+     0.3      4.286            4.281     4.281     0.825
+     0.0      3.000            2.997     2.997     0.780
+   (sans)         ∞          ≈ 30.0    ≈ 1500      0.999
+```
+
+Coût sur la détection, au réglage le plus défavorable où toutes les preuves de
+la plateforme sont déclarées corrélées : AUC de 0.957 à 0.964, faux positifs
+de 13.1 % à 19.0 %.
+
+`rho_corr` est un paramètre de gouvernance, pas une mesure : le modèle ne
+l'estime pas à partir des données et suppose la cartographie des groupes
+fournie. Vérification : `python3 correlation.py`.
+
+---
+
 ## Ce qui reste à démontrer
 
-- [ ] Borne inconditionnelle sur `r_x` en présence d'un adversaire contrôlant
-      la fréquence des événements amont (plafonnement `r_cap`)
-- [ ] Comportement en régime permanent : convergence ou oscillation de `P`
-      sous flux continu de preuves
-- [ ] Sensibilité de l'AUC aux paramètres `θ_ρ` et `λ_τ` (seuls `γ⁻`, `ρ` et
-      `cap_ratio` ont été balayés)
-- [ ] Réduire les faux positifs en compromission partielle (100 % : toutes les
-      données de la source passent sous le seuil, même si leur *classement*
-      reste correct)
+- [x] Borne inconditionnelle sur `r_x` en présence d'un adversaire contrôlant
+      la fréquence des événements amont — Proposition 5, plafond `r_cap`
+- [x] Comportement en régime permanent — Proposition 6 : convergence monotone
+      vers `w·kappa/(1 − exp(−lam·Δ))`, pas d'oscillation
+- [x] Sensibilité de l'AUC à `θ`, `λ` et au taux de base — `sensitivity.py`.
+      Le résultat tient de θ ×0.25 à ×2 et de λ ×0 à ×10 ; la diffamation
+      reste à 0 % aux 20 réglages de la grille jointe.
+- [x] Corrélation partielle entre sources — borne `m_max/(1 − rho_corr)`,
+      `correlation.py`
+- [x] Faux positifs en compromission partielle — `partial_fp.py` : ce n'était
+      pas un défaut du mécanisme mais un seuil absolu transposé d'un autre
+      régime d'incident. La règle de l'écart sous la médiane les ramène de
+      100 % à 0 % en partielle et de 13.1 % à 4.1 % en totale, le rappel
+      passant de 90.4 % à 66.0 %.
+- [ ] Sensibilité à la forme des barèmes `θ_ρ` et `λ_τ`, les deux n'ayant été
+      balayés que par un facteur d'échelle commun
+- [ ] Borne sur un adversaire qui alterne les types de preuve, la Proposition 6
+      ne bornant qu'un flux à type unique
+- [ ] Estimer `rho_corr` depuis l'historique des preuves au lieu de le déclarer
+- [ ] Transformer la règle de décision relative en estimateur, la version
+      mesurée restant une heuristique

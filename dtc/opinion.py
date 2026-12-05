@@ -41,15 +41,28 @@ class Opinion:
 
 
 def masses(evidences: Iterable[Evidence], t: float,
-           dedup: bool = True) -> tuple[float, float]:
+           dedup: bool = True, rho_corr: float = 1.0) -> tuple[float, float]:
     """Masses cumulées (r, s) de preuve positive et négative à l'instant t.
 
     Si dedup=True, les preuves partageant le même source_ref sont fusionnées
     en prenant le max plutôt que la somme, afin d'éviter le double comptage
     d'une même observation primaire rapportée par plusieurs systèmes.
 
-    NOTE : cela traite la duplication exacte, PAS la corrélation partielle
-    entre sources partageant une infrastructure commune. Limite assumée.
+    `rho_corr` traite la corrélation PARTIELLE, que la déduplication exacte ne
+    voit pas : des preuves distinctes mais produites par des sources qui
+    partagent une infrastructure. Au sein d'un même `cluster` et d'une même
+    polarité, les preuves sont classées par masse décroissante et la k-ième
+    est pondérée par rho_corr^(k−1).
+
+      rho_corr = 1.0  indépendance complète, somme ordinaire (défaut, et
+                      comportement de toutes les expériences publiées)
+      rho_corr = 0.0  redondance totale : seule la plus forte compte, ce qui
+                      est exactement la déduplication exacte étendue au groupe
+
+    La masse apportée par un groupe est alors majorée par m_max/(1 − rho_corr)
+    quel que soit le nombre de sources du groupe. C'est la même borne
+    géométrique que celle du régime permanent, portée sur les sources au lieu
+    du temps.
     """
     evidences = list(evidences)
 
@@ -66,15 +79,32 @@ def masses(evidences: Iterable[Evidence], t: float,
                     by_ref[key] = e
         evidences = standalone + list(by_ref.values())
 
-    r = sum(e.mass_at(t) for e in evidences if e.polarity == POSITIVE)
-    s = sum(e.mass_at(t) for e in evidences if e.polarity == NEGATIVE)
-    return r, s
+    if rho_corr >= 1.0:
+        r = sum(e.mass_at(t) for e in evidences if e.polarity == POSITIVE)
+        s = sum(e.mass_at(t) for e in evidences if e.polarity == NEGATIVE)
+        return r, s
+
+    # Escompte de corrélation : par groupe et par polarité, rendements
+    # géométriquement décroissants, les preuves les plus fortes d'abord.
+    totals = {POSITIVE: 0.0, NEGATIVE: 0.0}
+    groups: dict[tuple, list[float]] = {}
+    for e in evidences:
+        m = e.mass_at(t)
+        if e.cluster is None:
+            totals[e.polarity] += m
+        else:
+            groups.setdefault((e.cluster, e.polarity), []).append(m)
+    for (_cl, pol), ms in groups.items():
+        ms.sort(reverse=True)
+        totals[pol] += sum(m * (rho_corr ** k) for k, m in enumerate(ms))
+    return totals[POSITIVE], totals[NEGATIVE]
 
 
 def opinion_from_evidence(evidences: Iterable[Evidence], t: float,
-                          base_rate: float, dedup: bool = True) -> Opinion:
+                          base_rate: float, dedup: bool = True,
+                          rho_corr: float = 1.0) -> Opinion:
     """Convertit un ensemble de preuves en opinion (mapping Beta standard)."""
-    r, s = masses(evidences, t, dedup=dedup)
+    r, s = masses(evidences, t, dedup=dedup, rho_corr=rho_corr)
     denom = r + s + W_PRIOR
     return Opinion(b=r / denom, d=s / denom, u=W_PRIOR / denom, a=base_rate)
 

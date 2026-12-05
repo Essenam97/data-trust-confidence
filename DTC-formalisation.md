@@ -261,12 +261,16 @@ modèle             détection (AUC ↑)   injection (uplift ↓)   faux positif
 static                       0.610                  0.000           9.8 %
 discounting                  0.702                  0.000           9.8 %
 eigentrust                   1.000                  0.578           0.0 %
-dtc                          0.970                  0.009          14.7 %
+dtc                          0.957                  0.009          13.1 %
 ```
 
-Contrôle de surajustement : écart calibration/évaluation de +0.017.
+Mode de propagation `standing` (défaut). Le mode `accumulate`, écarté par la
+Proposition 4, donnait AUC 0.970 et 14.7 % de faux positifs, au prix du blocage
+de 100 % des données légitimes sous diffamation.
 
-Le DTC atteint 97 % du pouvoir de détection du modèle transitif tout en
+Contrôle de surajustement : écart calibration/évaluation de +0.032.
+
+Le DTC atteint 96 % du pouvoir de détection du modèle transitif tout en
 conservant une résistance à l'injection comparable aux modèles non
 propagatifs. Aucune baseline n'occupe ce point du front de Pareto.
 
