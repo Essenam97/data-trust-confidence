@@ -1,0 +1,84 @@
+============================================================================
+A — COÛT DE LA RÉHABILITATION D'UNE SOURCE COMPROMISE
+============================================================================
+
+Une compromission avérée pèse 8.0 et ne se périme jamais. L'adversaire
+verse des preuves positives de poids 0.3. Combien lui en faut-il pour
+ramener la source au-dessus du seuil 0.45 ?
+
+   kappa   preuves nécessaires  P aval atteint
+----------------------------------------------
+    1.00                     9           0.575
+    0.70                    12           0.559
+    0.50                    18           0.571
+    0.30                    32           0.582
+    0.10                   154           0.759
+    0.05                > 2000           0.669
+
+Le coût croît plus vite que 1/kappa, et devient infini sous un
+seuil : à kappa = 0.05 aucune quantité de preuves ne suffit. La
+raison est la décroissance temporelle — la masse apportée par un
+flux de preuves périssables est bornée, et la borne est
+proportionnelle à kappa. Valeur critique et démonstration dans
+steady_state.py, Proposition 6.
+
+============================================================================
+B — DÉGRADATION NON APPARIÉE SUR LIGNAGE RÉEL
+============================================================================
+
+L'adversaire déclare huit échecs de contrôle, chacun compensé par une
+validation humaine à décroissance plus lente. Les preuves issues de la
+plateforme gardent kappa = 1.0.
+
+lignage                       kappa  P entrée  → après  aval bloqué
+-------------------------------------------------------------------
+dbt jaffle shop (classique)    1.00     0.795    0.613        0.0%
+                               0.50     0.795    0.628        0.0%
+                               0.30     0.795    0.645        0.0%
+                               0.10     0.795    0.694        0.0%
+
+dbt jaffle shop (3.0)          1.00     0.795    0.613        0.0%
+                               0.50     0.795    0.628        0.0%
+                               0.30     0.795    0.645        0.0%
+                               0.10     0.795    0.694        0.0%
+
+OpenLineage food delivery      1.00     0.633    0.596        0.0%
+                               0.50     0.633    0.597        0.0%
+                               0.30     0.633    0.597        0.0%
+                               0.10     0.633    0.600        0.0%
+
+Lecture : aucune donnée aval n'est bloquée, à aucun kappa. Le blocage
+de 5.6 % à 33.3 % mesuré auparavant venait de l'hystérésis du mode
+`standing`, corrigée depuis (hysteresis.py). Ce que kappa change ici,
+c'est l'ampleur de la dérive de l'entrée elle-même : 0.613 à
+kappa = 1.0 contre 0.694 à kappa = 0.1, sur un niveau initial de
+0.795. L'adversaire déplace la source d'autant moins que son canal
+est peu crédible, mais il la déplace toujours : kappa renchérit
+l'attaque, il ne l'interdit pas.
+
+============================================================================
+C — COÛT D'UN ABAISSEMENT UNIFORME DE LA CRÉDIBILITÉ
+============================================================================
+
+Toutes les preuves décotées du même facteur, sur les 20 graphes
+d'évaluation. C'est le cas d'une gouvernance incapable de distinguer
+les canaux.
+
+   kappa      AUC   faux pos.
+-----------------------------
+    1.00    0.957      13.1%
+    0.90    0.957      16.7%
+    0.70    0.957      18.5%
+    0.50    0.966      19.8%
+    0.30    0.970      20.1%
+    0.10    0.966       9.8%
+
+La décote uniforme n'est pas une défense. Elle réduit la masse des
+deux polarités dans le même rapport, mais le poids d'ignorance a
+priori W = 2 ne se décote pas : toutes les opinions glissent donc
+vers leur taux de base, et les faux positifs montent de 13.1 % à
+20.1 %. L'AUC bouge peu et sans direction nette (0.957 à 0.970),
+parce que les taux de base diffèrent entre sources et données
+dérivées : le classement n'est pas invariant par décote, il est
+seulement peu sensible. kappa n'a d'utilité que DIFFÉRENCIÉ par
+canal, comme en A et en B.

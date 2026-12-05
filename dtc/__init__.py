@@ -15,8 +15,9 @@ Modules :
     experiment  harnais et métriques
 
 Propriétés démontrées : voir PROPRIETES.md
-Vérification empirique : python3 proofs_check.py
+Vérification empirique : python3 proofs_check.py (P1 à P5),
+                         python3 steady_state.py (P6)
 Évaluation sur lignage réel : python3 real_lineage.py
 """
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"

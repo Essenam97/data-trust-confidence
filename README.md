@@ -12,6 +12,11 @@ python3 proofs_check.py    # vérification empirique des propositions 1, 2, 3
 python3 adversarial.py     # scénarios défavorables
 python3 real_lineage.py    # évaluation sur trois lignages réels importés
 python3 sensitivity.py     # sensibilité à θ, λ et au taux de base
+python3 hysteresis.py      # hystérésis du mode standing, mise en évidence et correction
+python3 steady_state.py    # régime permanent (P6) et crédibilité critique
+python3 credibility.py     # effet du facteur kappa
+python3 correlation.py     # sources partiellement corrélées
+python3 partial_fp.py      # faux positifs en compromission partielle
 python3 run_experiment.py  # exécution rapide sur un jeu unique
 python3 sweep.py           # balayage du facteur d'atténuation
 ```
@@ -104,6 +109,7 @@ Démonstrations complètes dans `PROPRIETES.md`, corroborées empiriquement par
 | **P3** | `γ⁻` n'affecte pas la borne de P1 | démontrée, vérifiée à `γ⁻ ×256` |
 | **P4** | Masse de propagation bornée par le degré entrant, **indépendamment du nombre d'attaques** | démontrée, vérifiée jusqu'à N=32 |
 | **P5** | Non-suffisance **inconditionnelle** : borne indépendante du degré entrant **et** du nombre d'événements | démontrée, vérifiée jusqu'à k=500 |
+| **P6** | Régime permanent : la masse d'un flux de preuves périssables converge de façon monotone vers `w·κ/(1 − e^{−λΔ})` | démontrée, vérifiée jusqu'à N=5000 |
 
 La réserve qui pesait sur P1 est levée par P5. La borne est désormais
 inconditionnelle : ni le nombre de relations déclarées, ni le nombre
@@ -313,6 +319,135 @@ attendre suffirait à blanchir une donnée compromise.
 
 ---
 
+## Hystérésis du mode `standing`, et sa correction
+
+Défaut trouvé en portant le modèle sur du lignage réel, pas sur les scénarios
+synthétiques qui l'avaient motivé. Le seuil `θ` est évalué **avant** le retrait
+de la preuve tenue sur l'arête : un rétablissement amont d'amplitude inférieure
+à `θ` ne déclenche aucun remplacement et laisse la preuve négative en place.
+
+Mesure directe — l'amont est dégradé d'un coup puis rétabli par douze pas tous
+inférieurs à `θ` :
+
+```
+mode                              amont                      aval
+standing            0.870 → 0.489 → 0.668     0.870 → 0.435 → 0.445
+standing_release    0.870 → 0.489 → 0.668     0.870 → 0.435 → 0.657
+standing_state      0.870 → 0.489 → 0.668     0.870 → 0.435 → 0.453
+```
+
+Le mode `standing_release`, désormais par défaut, fait réduire la preuve tenue
+par tout mouvement amont de signe opposé, même sous `θ`. Il ne crée jamais de
+preuve, il n'en retire que : l'invariant d'unicité par arête sur lequel repose
+P4 est préservé, et les masses bornées par P1 et P5 ne peuvent que diminuer.
+Sur les sept grandeurs publiées — détection, faux positifs, injection,
+diffamation, blanchiment, compromission partielle — il est **identique** à
+`standing`.
+
+Effet de bord utile : le blocage de 5.6 % à 33.3 % des données aval observé
+sous dégradation par preuves non appariées disparaît. Il venait de
+l'hystérésis, pas de la dégradation.
+
+Contrepartie mesurée. Dix preuves positives sous le seuil ramènent une donnée
+aval au-dessus de 0.45. Mais le même décompte réhabilite aussi la source
+elle-même, indépendamment du mode : la faille est qu'une preuve bon marché pèse
+autant qu'une preuve coûteuse, et son remède est `kappa`, pas le mode de
+propagation. Détail dans `RESULTATS_HYSTERESIS.txt`.
+
+---
+
+## Crédibilité des preuves
+
+`kappa` pondère la masse d'une preuve. Toutes les expériences publiées le
+laissaient à 1.0, c'est-à-dire accordaient la même force à toute preuve quelle
+qu'en soit l'origine.
+
+Coût de la réhabilitation d'une source compromise, en nombre de preuves
+positives de poids 0.3 :
+
+```
+kappa      1.0   0.5   0.3   0.2   0.1   0.075   0.06   0.055   0.05
+preuves      9    18    32    53   154     285    720   échec  échec
+```
+
+Le coût ne croît pas comme `1/κ` : il **diverge** sous une valeur critique
+calculable (Proposition 6 et son corollaire). En dessous, aucune quantité de
+preuves ne suffit.
+
+En revanche, une décote **uniforme** n'est pas une défense : elle réduit les
+deux polarités dans le même rapport, le poids d'ignorance `W = 2` ne se
+décotant pas, et les faux positifs montent de 13.1 % à 20.1 %. `kappa` n'a
+d'utilité que différencié par canal.
+
+---
+
+## Sources partiellement corrélées
+
+La déduplication sur `source_ref` traitait la duplication exacte. Les preuves
+portent maintenant un `cluster` optionnel, et au sein d'un groupe la k-ième
+preuve compte pour `ρ_corr^(k−1)`. La masse d'un groupe est alors majorée par
+`m_max/(1 − ρ_corr)` quel que soit le nombre de sources.
+
+`P` d'une donnée co-attestée par un groupe de sources corrélées, poids 3.0
+chacune :
+
+```
+sources     indép.   ρ=0.7   ρ=0.5   ρ=0.3    ρ=0
+      1      0.780   0.780   0.780   0.780  0.780
+     10      0.966   0.906   0.862   0.825  0.780
+    500      0.999   0.908   0.862   0.825  0.780
+```
+
+Sans escompte, cinq cents sources corrélées portent une donnée à 0.999. Avec
+`ρ_corr = 0.7`, elle sature à 0.908 dès la dixième. Coût sur la détection au
+réglage le plus défavorable : AUC de 0.957 à 0.964, faux positifs de 13.1 % à
+19.0 %.
+
+`ρ_corr` est déclaré, pas estimé : le modèle suppose la cartographie des
+groupes de sources fournie.
+
+---
+
+## Faux positifs en compromission partielle
+
+C'était la limite la plus lourde : 100 % des données issues d'une source
+compromise passaient sous le seuil alors que 40 % seulement étaient touchées.
+
+Ce n'est pas le mécanisme de propagation. Les distributions de scores sont
+séparées, mais autour de 0.30 :
+
+```
+graphe   affectées (min/méd/max)   saines (min/méd/max)
+   101     0.265 / 0.271 / 0.304    0.301 / 0.303 / 0.305
+```
+
+Le seuil 0.45 est au-dessus des **deux** distributions, donc il déclenche sur
+tout le monde, et sa précision y vaut 42 % — exactement la proportion de
+données réellement touchées, c'est-à-dire aucune information. À 0.30 : 58.9 %
+de rappel, 0 % de faux positifs, 100 % de précision.
+
+Le plafond `cap_ratio` n'est pas le bon levier : à 0.25 les faux positifs
+partiels tombent à 0 % mais l'AUC en compromission totale chute de 0.957 à
+0.824. Aucune valeur ne satisfait les deux régimes.
+
+Une règle relative, en revanche, tient dans les deux. Le régime d'incident
+n'étant pas connu au moment de décider, c'est le critère qui compte :
+
+```
+règle                  partielle : rappel / FP / préc.   totale : rappel / FP
+seuil 0.45                       100.0% / 100.0% / 42%          90.4% / 13.1%
+seuil 0.30                         58.9% / 0.0% / 100%           19.9% /  0.2%
+plus grand écart                   58.9% / 0.0% / 100%         100.0% / 94.8%
+écart sous médiane                 58.9% / 0.0% / 100%          66.0% /  4.1%
+```
+
+Le DTC produit un classement ; la règle de décision est un objet séparé et doit
+être relative au nuage de scores observé. Cette règle reste une heuristique :
+elle suppose que le nuage contient à la fois des données dégradées et des
+données saines, ce qui est faux si tout le périmètre est touché.
+
+---
+
 ## Limites à reconnaître
 
 À énoncer explicitement dans toute publication.
@@ -332,12 +467,15 @@ attendre suffirait à blanchir une donnée compromise.
    implémentation, l'opérateur étant multiplicatif. Le DTC ne le surpasse donc
    que sur la détection, pas sur les deux axes.
 
-4. **La corrélation partielle entre sources n'est pas traitée** — seule la
-   duplication exacte l'est, par déduplication sur `source_ref`.
+4. **La corrélation entre sources est déclarée, pas estimée.** Le mécanisme
+   borne la masse d'un groupe par `m_max/(1 − ρ_corr)`, mais `ρ_corr` et la
+   composition des groupes sont des paramètres fournis. Le modèle ne détecte
+   pas qu'une attestation vient d'une infrastructure déjà représentée.
 
 5. **Faux positifs à 13.1 %** en compromission totale, contre 0 % pour
    EigenTrust — voir la mise en garde ci-dessus sur l'interprétation de ce
-   chiffre.
+   chiffre. La règle de décision relative les ramène à 4.1 %, au prix du
+   rappel (90.4 % à 66.0 %).
 
 6. **Nombreux paramètres** (`γ`, `θ`, `λ`, `a_base`, `cap_ratio`). Tous ont
    maintenant été balayés sauf les poids par défaut des types de preuve et
@@ -348,16 +486,18 @@ attendre suffirait à blanchir une donnée compromise.
 7. **Un adversaire qui peut déclarer des preuves dégrade l'amont pour de bon.**
    En compensant chaque échec de contrôle par une preuve d'un autre type, à
    décroissance plus lente, il abaisse durablement le niveau de l'entrée
-   (0.795 → 0.613 mesuré sur lignage réel) et bloque 5.6 % à 33.3 % des données
-   aval. Cette dégradation n'est pas un artefact du mécanisme de propagation :
-   l'amont est réellement moins bien attesté qu'avant. Elle borne l'usage du
-   modèle aux environnements où les preuves sont authentifiées (paramètre
-   `kappa`, laissé à 1.0 dans toutes les expériences).
+   (0.795 → 0.613 mesuré sur lignage réel). Le blocage aval a disparu avec la
+   correction de l'hystérésis, mais la dérive de l'entrée demeure : elle n'est
+   pas un artefact, l'amont est réellement moins bien attesté qu'avant.
+   `kappa` la réduit sans l'annuler (0.613 à κ = 1.0, 0.694 à κ = 0.1).
 
-8. **Hystérésis du mode `standing`.** Le seuil `θ` est évalué avant le
-   remplacement de la preuve tenue : un rétablissement amont d'amplitude
-   inférieure à `θ` ne l'efface pas. Le biais est borné par `γ⁻·θ` et ne croît
-   pas avec le nombre d'événements, mais il existe.
+8. **La Proposition 6 ne borne qu'un flux à type unique.** Un adversaire qui
+   alterne les types de preuve cumule une limite par type ; la somme n'est
+   bornée que par le nombre de types du barème, et cette borne n'est pas
+   démontrée.
+
+9. **Les poids par défaut des types de preuve n'ont pas été balayés**, ni
+   `max_depth`. Ce sont les deux derniers groupes de paramètres non testés.
 
 ---
 
@@ -397,10 +537,17 @@ proofs_check.py     vérification des propositions 1 à 5
 adversarial.py      compromission partielle, révélation tardive
 real_lineage.py     évaluation sur lignage réel
 sensitivity.py      sensibilité à θ, λ et au taux de base
+hysteresis.py       hystérésis du mode standing, et sa correction
+steady_state.py     régime permanent (P6) et crédibilité critique
+credibility.py      effet du facteur kappa
+correlation.py      sources partiellement corrélées
+partial_fp.py       faux positifs en compromission partielle
 run_experiment.py   exécution rapide
 sweep.py            balayage du facteur d'atténuation
 PROPRIETES.md       démonstrations formelles
 ```
+
+Chaque script écrit son propre `RESULTATS_*.txt`, régénéré à chaque exécution.
 
 ---
 
@@ -413,11 +560,20 @@ PROPRIETES.md       démonstrations formelles
       — fait, Proposition 4 (mode `standing`)
 - [x] Borne inconditionnelle sur `r_x` côté **positif** — fait, Proposition 5
 - [x] Validation sur un lignage réel — fait, `real_lineage.py` (dbt, OpenLineage)
-- [ ] Réduire les faux positifs en compromission partielle
-- [x] Sensibilité à `θ` et `λ` — fait, `sensitivity.py`
+- [x] Sensibilité à `θ`, `λ` et au taux de base — fait, `sensitivity.py`
+- [x] Corriger l'hystérésis du mode `standing` — fait, mode `standing_release`,
+      après réfutation mesurée de la variante `standing_state`
+- [x] Effet de `kappa` — fait, `credibility.py`
+- [x] Régime permanent sous flux continu — fait, Proposition 6
+- [x] Corrélation partielle entre sources — fait, `correlation.py`
+- [x] Réduire les faux positifs en compromission partielle — fait,
+      `partial_fp.py` : règle de décision relative, 100 % → 0 %
 - [ ] Sensibilité à la **forme** des barèmes θ et λ, pas seulement à leur
       facteur d'échelle commun
-- [ ] Corriger l'hystérésis du mode `standing` sans réintroduire le blocage
-      permanent observé avec `standing_state`
-- [ ] Mesurer l'effet de `kappa < 1` sur la dégradation par preuves non
-      appariées
+- [ ] Balayer les poids par défaut des types de preuve et `max_depth`
+- [ ] Borner un adversaire qui alterne les types de preuve
+- [ ] Estimer `ρ_corr` depuis l'historique au lieu de le déclarer
+- [ ] Faire de la règle de décision relative un estimateur, et non une
+      heuristique
+- [ ] Lignage réel de taille production — les grands lignages d'entreprise ne
+      sont pas publiés, ce point ne dépend pas du code

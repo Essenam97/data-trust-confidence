@@ -1,0 +1,112 @@
+============================================================================
+PROPOSITION 6 — MASSE LIMITE D'UN FLUX DE PREUVES PÉRISSABLES
+============================================================================
+
+    r_inf = w·κ / (1 − exp(−λ·Δ))
+
+Vérification : masse calculée par le modèle après N preuves, contre
+la forme close. Le rapport doit tendre vers 1 par valeurs
+inférieures, ce qui établit la convergence ET sa monotonie.
+
+    w     κ      λ     Δ     r_inf     N=10    N=100    N=1000    N=5000
+------------------------------------------------------------------------
+  1.0  1.00  0.020  1.00    50.502    9.154   43.667   50.502    50.502
+  1.0  1.00  0.050  1.00    20.504    8.068   20.366   20.504    20.504
+  3.0  1.00  0.005  1.00   601.501   29.336  236.672  597.448   601.501
+  0.3  1.00  0.020  0.20    75.150    2.947   24.775   73.774    75.150
+  0.3  0.10  0.020  0.20     7.515    0.295    2.478    7.377     7.515
+  1.5  0.50  0.050  0.50    30.377    6.719   27.883   30.377    30.377
+
+Aucun cas ne dépasse sa borne, et aucun n'oscille : la suite des
+masses est croissante et majorée.
+
+============================================================================
+CAS λ = 0 — PAS DE RÉGIME PERMANENT
+============================================================================
+
+Une preuve impérissable n'a pas de masse limite : la somme
+géométrique devient la somme de N termes égaux.
+
+type                        λ      N=10     N=100     N=1000
+------------------------------------------------------------
+origin_compromise       0.000     80.00    800.00    8000.00
+schema_validation       0.020      9.15     43.67      50.50
+
+C'est une conséquence voulue du choix λ = 0 sur
+`origin_compromise` : une compromission avérée ne s'efface pas, et
+sa répétition s'accumule. Les preuves périssables, elles, saturent.
+
+============================================================================
+COROLLAIRE — CRÉDIBILITÉ CRITIQUE
+============================================================================
+
+    r_req  = (τ·(s + W) − a·W) / (1 − τ)
+    κ_c    = (r_req − r_loc) · (1 − exp(−λ·Δ)) / w
+
+Sous κ_c, un adversaire ne peut pas réhabiliter une source portant
+une masse négative impérissable s, quel que soit le nombre de
+preuves qu'il produit.
+
+s = 8.0 (compromission, λ = 0)   a = 0.60   W = 2.0   τ = 0.45
+preuves de l'adversaire : w = 0.3, λ = 0.02, Δ = 0.2
+
+    r_req = 6.000
+
+La source porte ses propres preuves positives, qui s'érodent. Leur
+masse résiduelle abaisse d'autant ce que l'adversaire doit produire.
+
+   r_loc       κ_c
+------------------
+    0.00    0.0798
+    1.00    0.0665
+    1.80    0.0559
+    2.30    0.0492
+
+Vérification sur le moteur complet, source portant trois preuves
+positives ordinaires au moment de l'incident.
+
+       κ   preuves nécessaires
+------------------------------
+   1.000                     9
+   0.500                    18
+   0.300                    32
+   0.200                    53
+   0.100                   154
+   0.075                   285
+   0.060                   720
+   0.055       échec (> 20000)
+   0.050       échec (> 20000)
+   0.020       échec (> 20000)
+
+Le basculement est entre κ = 0.055 et κ = 0.060, là où la forme
+close le place pour r_loc ≈ 1.8 — la masse positive résiduelle de la
+source aux horizons en jeu. Le coût de l'attaque diverge en
+approchant ce seuil : 9 preuves à κ = 1.0, 154 à κ = 0.1, 720 à
+κ = 0.06, puis plus aucune quantité ne suffit.
+
+Sens de la borne. r_loc décroît avec le temps, donc κ_c croît : la
+fenêtre la plus favorable à l'adversaire est juste après l'incident.
+La condition de gouvernance doit donc être vérifiée avec la valeur
+MAXIMALE de r_loc, non avec zéro. Prendre r_loc = 0 donnerait
+κ_c = 0.0798 et laisserait passer une attaque à κ = 0.06.
+
+============================================================================
+PORTÉE
+============================================================================
+
+La Proposition 6 répond à une question laissée ouverte et fournit un
+critère de réglage : pour qu'un canal de crédibilité κ ne puisse
+jamais blanchir une compromission de masse s, il suffit d'exiger
+
+    w·κ / (1 − exp(−λ·Δ))  <  (τ·(s + W) − a·W) / (1 − τ)  −  r_loc
+
+où r_loc majore la masse positive que la source peut porter au
+moment de l'incident. Toutes les grandeurs sont des paramètres de
+gouvernance : la condition est vérifiable avant déploiement, sans
+simulation.
+
+Ce que la proposition ne dit pas. Elle porte sur un flux de preuves
+de même type à intervalle constant. Un adversaire qui alterne les
+types cumule une limite par type, et la somme de ces limites n'est
+bornée que par le nombre de types du barème. Le barème lui-même est
+donc le dernier garde-fou, et il n'est pas démontré ici.

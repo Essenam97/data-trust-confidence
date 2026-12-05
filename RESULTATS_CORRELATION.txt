@@ -1,0 +1,61 @@
+============================================================================
+A — ATTESTATION PAR UN GROUPE DE SOURCES CORRÉLÉES
+============================================================================
+
+Une donnée est co-attestée par un nombre croissant de sources, toutes
+du même groupe. Observations distinctes, donc la déduplication exacte
+ne s'applique pas. Poids 3.0 chacune.
+
+  sources     indép.     ρ=0.7     ρ=0.5     ρ=0.3      ρ=0
+-----------------------------------------------------------
+        1     0.780     0.780     0.780     0.780    0.780
+        2     0.862     0.845     0.831     0.813    0.780
+        3     0.900     0.872     0.848     0.822    0.780
+        5     0.935     0.893     0.859     0.825    0.780
+       10     0.966     0.906     0.862     0.825    0.780
+       50     0.993     0.908     0.862     0.825    0.780
+      500     0.999     0.908     0.862     0.825    0.780
+
+Masses correspondantes, et borne géométrique m_max/(1 − ρ) :
+
+     ρ     borne   r à 10 sources    r à 500
+--------------------------------------------
+   0.7    10.000            9.708      9.990
+   0.5     6.000            5.988      5.994
+   0.3     4.286            4.281      4.281
+   0.0     3.000            2.997      2.997
+
+La masse sature à la borne dès une dizaine de sources et n'en bouge
+plus à cinq cents. Sans escompte, elle croît linéairement : 1500 à
+500 sources, soit P = 0.999.
+
+============================================================================
+B — COÛT SUR LA DÉTECTION
+============================================================================
+
+Réglage le plus défavorable : toutes les preuves de la plateforme
+sont déclarées corrélées entre elles, donc les preuves légitimes
+sont escomptées comme les autres. 20 graphes d'évaluation.
+
+  ρ_corr      AUC   faux pos.
+-----------------------------
+     1.0    0.957      13.1%
+     0.9    0.957      13.1%
+     0.7    0.958      13.1%
+     0.5    0.959      13.9%
+     0.3    0.961      16.4%
+     0.0    0.964      19.0%
+
+============================================================================
+PORTÉE
+============================================================================
+
+L'escompte est un paramètre de gouvernance, pas une mesure de
+corrélation : le modèle ne l'estime pas à partir des données. Il
+suppose que la cartographie des groupes de sources est fournie, ce
+qui est le cas dans un registre de services mais pas en général.
+
+Ce qui est acquis : la limite 4 du README passe d'« impossible à
+borner » à « bornée par m_max/(1 − ρ_corr), sous réserve que les
+groupes soient déclarés ». Ce qui reste ouvert : estimer ρ_corr à
+partir de l'historique des preuves plutôt que le déclarer.

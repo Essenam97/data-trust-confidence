@@ -1,0 +1,67 @@
+============================================================================
+1 — MISE EN ÉVIDENCE DE L'HYSTÉRÉSIS
+============================================================================
+
+L'amont est dégradé d'un coup, puis rétabli par douze pas dont
+chacun fait varier son P de moins de θ = 0.05.
+
+mode                                   amont                      aval
+----------------------------------------------------------------------
+standing               0.870 → 0.489 → 0.668     0.870 → 0.435 → 0.445
+standing_release       0.870 → 0.489 → 0.668     0.870 → 0.435 → 0.657
+standing_state         0.870 → 0.489 → 0.668     0.870 → 0.435 → 0.453
+
+Lecture : l'amont finit à 0.668 dans les trois cas. En `standing`
+l'aval reste à 0.445, en `standing_state` à 0.453 ; seul
+`standing_release` suit le rétablissement, à 0.657.
+
+============================================================================
+2 — CONTREPARTIE : EFFACEMENT PAR PAS SOUS LE SEUIL
+============================================================================
+
+L'amont subit une compromission avérée, qui ne se périme pas.
+L'adversaire verse ensuite des preuves positives bon marché.
+
+mode                pas  aval après incident  amont final  aval final
+---------------------------------------------------------------------
+standing              0                0.404        0.359       0.404
+standing              3                0.404        0.396       0.405
+standing             10                0.404        0.468       0.406
+standing             30                0.404        0.597       0.410
+standing            100                0.404        0.765       0.431
+standing_release      0                0.404        0.359       0.404
+standing_release      3                0.404        0.396       0.451
+standing_release     10                0.404        0.468       0.599
+standing_release     30                0.404        0.597       0.795
+standing_release    100                0.404        0.765       0.772
+
+Lecture : en `standing_release`, dix pas suffisent à ramener l'aval
+au-dessus du seuil 0.45. Mais l'amont lui-même y remonte à 0.468, et
+à 0.765 après cent pas : le même décompte de preuves réhabilite la
+source, indépendamment du mode de propagation. La faille n'est donc
+pas dans le relâchement, elle est dans le fait qu'une preuve bon
+marché pèse autant qu'une preuve coûteuse. Le levier est le barème
+de poids et le facteur de crédibilité kappa, mesurés dans
+credibility.py, pas le mode de propagation.
+
+En `standing`, l'aval reste à 0.431 quand l'amont est à 0.765. Ce
+n'est pas une défense : c'est le symptôme inverse, une donnée tenue
+pour douteuse alors que sa source est tenue pour fiable.
+
+============================================================================
+3 — ÉQUIVALENCE SUR LES GRANDEURS PUBLIÉES
+============================================================================
+
+mode                   AUC      FP   uplift  diffam.  blanch.  part. AUC  part. FP
+----------------------------------------------------------------------------------
+standing             0.957   13.1%    0.009       0%   0.3200      0.817      100%
+standing_release     0.957   13.1%    0.009       0%   0.3200      0.817      100%
+
+`standing_release` est identique à `standing` sur les sept
+grandeurs publiées. Il est donc le mode par défaut : même
+comportement mesuré, hystérésis fermée.
+
+Les bornes ne sont pas affectées : le relâchement ne crée jamais de
+preuve, il n'en retire que. L'invariant d'unicité par arête, sur
+lequel repose la Proposition 4, est préservé, et les masses bornées
+par les Propositions 1 et 5 ne peuvent que diminuer.
