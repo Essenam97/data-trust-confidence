@@ -63,6 +63,19 @@ for n in [1, 2, 4, 8, 16]:
 print("\nLe mode 'standing' referme la vulnérabilité sans renoncer à")
 print("l'amplification qui donne au DTC son pouvoir de détection.")
 
+print("\nL'amplitude ne compense pas la répétition. Impulsion UNIQUE,")
+print("d'intensité croissante, confiance moyenne des 30 victimes :\n")
+print(f"{'amplitude':>11}{'P victimes':>13}")
+print("-" * 24)
+import statistics as _st
+for _mag in [1, 2, 8, 32]:
+    _scn = slander(n_pulses=1, pulse_magnitude=float(_mag))
+    _m = DTCEngine(graph=_scn.graph)
+    for _t, _d, _ev in _scn.timeline:
+        _m.add_evidence(_d, _ev)
+    _v = [_m.projected(f"victim_{i}", 17.0) for i in range(30)]
+    print(f"{('×' + str(_mag)):>11}{_st.mean(_v):>13.3f}")
+
 print("\n" + "=" * 74)
 print("ADVERSE 4 — BLANCHIMENT")
 print("=" * 74)

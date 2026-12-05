@@ -17,6 +17,7 @@ python3 steady_state.py    # régime permanent (P6) et crédibilité critique
 python3 credibility.py     # effet du facteur kappa
 python3 correlation.py     # sources partiellement corrélées
 python3 partial_fp.py      # faux positifs en compromission partielle
+python3 eigentrust_check.py # EigenTrust fidèle contre la baseline du dépôt
 python3 run_experiment.py  # exécution rapide sur un jeu unique
 python3 sweep.py           # balayage du facteur d'atténuation
 ```
@@ -67,6 +68,16 @@ Les modèles non propagatifs sont immunisés contre l'injection mais détectent
 mal. Le modèle transitif détecte parfaitement mais accorde 0.578 de confiance à
 une donnée entièrement fabriquée — précisément le vecteur d'attaque que
 l'architecture cherche à fermer.
+
+La ligne `eigentrust` est une baseline transitive **renforcée**, pas
+EigenTrust : la normalisation de Kamvar et al. écrase l'information négative,
+donc l'algorithme original ne peut structurellement pas propager la défiance.
+L'implémentation fidèle est dans `dtc/eigentrust.py` et mesure AUC 0.526
+(écart-type 0.033) sur le même jeu d'évaluation, soit le niveau du hasard ;
+avec pairs pré-approuvés, 0.500 exactement. Reproductible par
+`python3 eigentrust_check.py`. Le nom `eigentrust` est conservé dans le code
+pour la continuité des résultats, mais ne doit pas être employé tel quel dans
+une publication.
 
 **Le DTC atteint 96 % du pouvoir de détection du modèle transitif tout en
 conservant une résistance à l'injection comparable aux modèles non
@@ -135,8 +146,8 @@ conservé (valeur neutre) pour que le résultat reste reproductible.
 **Diagnostic associé.** Les faux positifs ne viennent pas de la propagation :
 `static` ne propage rien et en affiche déjà 9.8 %. C'est un plancher
 intrinsèque aux preuves locales. Surtout, le 0 % d'EigenTrust n'est pas un
-mérite indépendant — il porte les données saines à 0.696 alors que leurs
-preuves propres n'en justifient que 0.611. Il les **gonfle** par héritage,
+mérite indépendant — il porte les données saines à 0.695 alors que leurs
+preuves propres n'en justifient que 0.612. Il les **gonfle** par héritage,
 exactement le mécanisme qui lui donne 0.578 d'uplift d'injection.
 
 > **Point important pour la rédaction.** L'avantage apparent d'EigenTrust sur
@@ -227,7 +238,7 @@ graphes d'évaluation, `γ⁻` gelé à ×48. Détail dans
 `RESULTATS_SENSIBILITE.txt`.
 
 **θ — seuil de déclenchement.** Le résultat tient de ×0.25 à ×2 : AUC entre
-0.954 et 0.957, faux positifs entre 12.9 % et 13.1 %. À ×4 l'AUC tombe à 0.788,
+0.949 et 0.957, faux positifs entre 12.7 % et 13.1 %. À ×4 l'AUC tombe à 0.785,
 à ×8 à 0.643 — soit la valeur du modèle statique. L'explication est mécanique :
 au-delà de θ ≈ 0.20 la plupart des variations amont ne franchissent plus le
 seuil, rien ne se propage, et le DTC dégénère vers `static`. Le barème publié
@@ -247,9 +258,9 @@ position du seuil de décision relativement au prior, et non par le mécanisme d
 propagation. C'est la confirmation quantitative du diagnostic déjà posé : à
 13.1 %, ce chiffre mesure un choix de gouvernance, pas une faiblesse du modèle.
 
-**Grille jointe θ × λ.** Vingt réglages, aucune interaction défavorable. Le pire
-point (0.780) est à θ ×4, qui échoue déjà seul ; partout ailleurs l'AUC reste
-entre 0.939 et 0.960.
+**Grille jointe θ × λ.** Vingt réglages, aucune interaction défavorable. Les
+quatre pires points sont tous à θ ×4, qui échoue déjà seul (0.779 à 0.798) ;
+partout ailleurs l'AUC reste entre 0.934 et 0.958.
 
 **Diffamation.** 0 % de données légitimes bloquées à chacun des 20 réglages, y
 compris à λ = 0 et θ ×8. La Proposition 4 ne dépend donc d'aucun de ces trois
@@ -263,7 +274,7 @@ paramètres.
 touchées) — cas délibérément défavorable à toute propagation, le lignage ne
 suffisant plus à discriminer.
 
-Sans plafonnement, le DTC s'effondrait à AUC 0.555, *sous* `static` (0.788) :
+Sans plafonnement, le DTC s'effondrait à AUC 0.543, *sous* `static` (0.788) :
 la masse propagée écrasait le signal local, et la variation de `γ⁻` selon le
 type de relation devenait la source dominante du classement — du bruit.
 
@@ -273,13 +284,15 @@ la cible. Avec `cap_ratio = 1.0`, sur seeds disjoints de la calibration :
 ```
 modèle          AUC     faux positifs
 static        0.779             0.0 %
+discounting   0.779             0.0 %
 eigentrust    0.779           100.0 %
-dtc           0.771           100.0 %
+dtc           0.783           100.0 %
 ```
 
-Quasi-parité rétablie. Les 100 % de faux positifs restent une limite réelle :
-toutes les données de la source passent sous le seuil, même si leur
-*classement* demeure correct.
+Parité rétablie, et même un léger avantage. Les 100 % de faux positifs ont
+longtemps été présentés comme une limite réelle ; la section sur les faux
+positifs ci-dessus montre qu'ils mesuraient un seuil transposé d'un autre
+régime d'incident, et qu'une règle de décision relative les ramène à 0 %.
 
 **Diffamation** — un adversaire contrôle une source dont dérivent 30 données
 légitimes, bien attestées, qu'il ne contrôle pas. Il alterne dégradations et
@@ -528,6 +541,7 @@ dtc/
   baselines.py   static / discounting / eigentrust (mémoïsés)
   scenarios.py   6 générateurs de scénarios reproductibles
   importers.py   import dbt manifest / OpenLineage, typage des relations
+  eigentrust.py  EigenTrust fidèle (Kamvar et al. 2003)
   experiment.py  harnais et métriques
 
 lineage/            trois lignages réels importés, avec leur provenance
@@ -542,6 +556,7 @@ steady_state.py     régime permanent (P6) et crédibilité critique
 credibility.py      effet du facteur kappa
 correlation.py      sources partiellement corrélées
 partial_fp.py       faux positifs en compromission partielle
+eigentrust_check.py EigenTrust fidèle, mesuré
 run_experiment.py   exécution rapide
 sweep.py            balayage du facteur d'atténuation
 PROPRIETES.md       démonstrations formelles

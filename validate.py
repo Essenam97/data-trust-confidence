@@ -179,6 +179,38 @@ def main() -> None:
     else:
         print("→ ⚠ surajustement probable")
 
+    # ---- diagnostic des faux positifs -----------------------------------
+    print("\n" + "=" * 76)
+    print("Origine des faux positifs — scores moyens par population")
+    print("=" * 76)
+    print("\nMêmes graphes d'évaluation. Un modèle qui ne propage rien affiche")
+    print("déjà des faux positifs : c'est un plancher dû aux preuves locales.\n")
+    acc: dict[str, list[list[float]]] = {}
+    for s in EVAL_SEEDS:
+        scn = varied_scenario(s)
+        for name, m in build_models(scn).items():
+            for t, dio, ev in scn.timeline:
+                m.add_evidence(dio, ev)
+            cl = [m.projected(d, T_EVAL) for d, n in scn.graph.nodes.items()
+                  if not n.truly_affected]
+            af = [m.projected(d, T_EVAL) for d, n in scn.graph.nodes.items()
+                  if n.truly_affected]
+            acc.setdefault(name, [[], [], []])
+            acc[name][0].append(st.mean(cl))
+            acc[name][1].append(st.mean(af))
+            acc[name][2].append(sum(1 for p in cl if p < 0.45) / len(cl))
+    print(f"{'modèle':<16}{'P̄ saines':>12}{'P̄ affectées':>15}{'faux pos.':>11}")
+    print("-" * 54)
+    for name, (c, a, f) in acc.items():
+        print(f"{name:<16}{st.mean(c):>12.3f}{st.mean(a):>15.3f}"
+              f"{st.mean(f):>10.1%}")
+    print("\nLe 0 % d'eigentrust n'est pas un mérite indépendant : il porte les")
+    print(f"données saines à {st.mean(acc['eigentrust'][0]):.3f} alors que leurs "
+          f"preuves propres n'en")
+    print(f"justifient que {st.mean(acc['static'][0]):.3f}. Il les gonfle par "
+          "héritage — le mécanisme")
+    print("même qui lui donne son uplift d'injection.")
+
     # ---- résistance à l'injection ---------------------------------------
     print("\n" + "=" * 76)
     print("Résistance à l'injection (indépendante du jeu de graphes)")

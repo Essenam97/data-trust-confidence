@@ -217,11 +217,11 @@ vecteur d'attaque, puisque personne ne cherche à faire hériter de la défiance
 Découvert par les scénarios adverses. En compromission *partielle*, la masse
 propagée (3–5.4) écrasait le signal local réel (0.25), et sa variation selon le
 type de relation devenait la source dominante du classement — du bruit. L'AUC
-tombait à 0.555, *sous* un modèle sans aucune propagation (0.788).
+tombait à 0.543, *sous* un modèle sans aucune propagation (0.788).
 
 Correction : borner la masse injectée relativement à la masse locale déjà
 présente sur la cible. Avec `cap = 1.0`, l'AUC en compromission partielle
-remonte à 0.771 (parité avec 0.779) au prix de 0.006 d'AUC en compromission
+remonte à 0.783 (au-dessus de 0.779) au prix de 0.005 d'AUC en compromission
 totale.
 
 ---
@@ -275,8 +275,8 @@ conservant une résistance à l'injection comparable aux modèles non
 propagatifs. Aucune baseline n'occupe ce point du front de Pareto.
 
 **Mise en garde essentielle.** Le 0 % de faux positifs d'EigenTrust n'est pas
-un mérite indépendant : il porte les données saines à 0.696 alors que leurs
-preuves propres n'en justifient que 0.611 — il les *gonfle* par héritage,
+un mérite indépendant : il porte les données saines à 0.695 alors que leurs
+preuves propres n'en justifient que 0.612 — il les *gonfle* par héritage,
 exactement le mécanisme qui lui donne 0.578 d'uplift d'injection. Son avantage
 apparent sur les faux positifs et sa vulnérabilité à l'injection sont le même
 phénomène vu sous deux angles.

@@ -106,10 +106,74 @@ def measure(pairs, tau):
     return recall, fpr, prec
 
 
+def calibration_table():
+    """Reproduit la table de calibration du plafond citée dans PROPRIETES.md.
+
+    Jeu de CALIBRATION pour la compromission totale, scénario partiel sur les
+    seeds 0–7. Ce sont les chiffres qui ont servi à choisir `cap_ratio`, donc
+    ils ne doivent pas être lus comme des résultats d'évaluation.
+    """
+    from validate import CALIB_SEEDS
+    rows = []
+    for cap in [None, 2.0, 1.0, 0.4, 0.15]:
+        a, f = [], []
+        for s in CALIB_SEEDS:
+            scn = varied_scenario(s)
+            m = DTCEngine(graph=scn.graph, cap_ratio=cap)
+            for t, dio, ev in scn.timeline:
+                m.add_evidence(dio, ev)
+            pairs = [(m.projected(d, T_EVAL), n.truly_affected)
+                     for d, n in scn.graph.nodes.items()]
+            a.append(auc(pairs))
+            f.append(measure(pairs, 0.45)[1])
+        pa = []
+        for s in range(8):
+            scn = partial_compromise(seed=s)
+            m = DTCEngine(graph=scn.graph, cap_ratio=cap)
+            for t, dio, ev in scn.timeline:
+                m.add_evidence(dio, ev)
+            pairs = [(m.projected(d, T_EVAL), n.truly_affected)
+                     for d, n in scn.graph.nodes.items()]
+            pa.append(auc(pairs))
+        rows.append((cap, st.mean(a), st.mean(f), st.mean(pa)))
+    return rows
+
+
+def static_partial_calib() -> float:
+    from dtc.baselines import StaticTrust
+    a = []
+    for s in range(8):
+        scn = partial_compromise(seed=s)
+        m = StaticTrust(graph=scn.graph)
+        for t, dio, ev in scn.timeline:
+            m.add_evidence(dio, ev)
+        pairs = [(m.projected(d, T_EVAL), n.truly_affected)
+                 for d, n in scn.graph.nodes.items()]
+        a.append(auc(pairs))
+    return st.mean(a)
+
+
 def main() -> None:
     set_gamma_scale(48)
 
     print("=" * 76)
+    print("A0 — CALIBRATION DU PLAFOND (RAPPEL, JEU DE CALIBRATION)")
+    print("=" * 76)
+    print("\nChiffres ayant servi à CHOISIR `cap_ratio`, cités dans")
+    print("PROPRIETES.md. Compromission totale sur le jeu de calibration,")
+    print("compromission partielle sur les seeds 0–7. Ce ne sont pas des")
+    print("résultats d'évaluation.\n")
+    print(f"{'cap':>7}{'AUC total':>11}{'FP total':>10}{'AUC partiel':>13}")
+    print("-" * 41)
+    for cap, a, f, pa in calibration_table():
+        print(f"{('aucun' if cap is None else cap):>7}{a:>11.3f}"
+              f"{f * 100:>9.1f}%{pa:>13.3f}")
+    print(f"\n`static` en compromission partielle, mêmes seeds : "
+          f"{static_partial_calib():.3f}")
+    print("\n`cap_ratio = 1.0` est retenu : sans plafond le DTC tombe sous")
+    print("`static`, que la propagation dessert alors au lieu de l'aider.")
+
+    print("\n" + "=" * 76)
     print("A — AUCUN PLAFOND RELATIF NE SATISFAIT LES DEUX RÉGIMES")
     print("=" * 76)
     print("\nLe plafond `cap_ratio` borne la masse propagée à cap × (r + s + W) de")

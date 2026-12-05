@@ -44,6 +44,25 @@ AUC évaluation  : 0.957
 écart           : +0.032  → écart faible, acceptable
 
 ============================================================================
+Origine des faux positifs — scores moyens par population
+============================================================================
+
+Mêmes graphes d'évaluation. Un modèle qui ne propage rien affiche
+déjà des faux positifs : c'est un plancher dû aux preuves locales.
+
+modèle             P̄ saines   P̄ affectées  faux pos.
+------------------------------------------------------
+static                 0.612          0.582      9.8%
+discounting            0.551          0.509      9.8%
+eigentrust             0.695          0.455      0.0%
+dtc                    0.593          0.337     13.1%
+
+Le 0 % d'eigentrust n'est pas un mérite indépendant : il porte les
+données saines à 0.695 alors que leurs preuves propres n'en
+justifient que 0.612. Il les gonfle par héritage — le mécanisme
+même qui lui donne son uplift d'injection.
+
+============================================================================
 Résistance à l'injection (indépendante du jeu de graphes)
 ============================================================================
 
