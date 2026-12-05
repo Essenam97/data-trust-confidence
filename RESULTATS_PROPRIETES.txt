@@ -27,11 +27,11 @@ PROPOSITION 2 — Terminaison sur graphe cyclique
 
       n   arêtes      durée   propagations  prof. max
   ---------------------------------------------------
-      5        7     0.18 ms             14          4
-     20       35     0.31 ms             50          4
-     60      110     0.12 ms            115          4
-    200      380     1.42 ms            443          4
-    500      899     1.06 ms            946          4
+      5        7     0.09 ms             14          4
+     20       35     0.18 ms             50          4
+     60      110     0.07 ms            115          4
+    200      380     0.77 ms            443          4
+    500      899     0.65 ms            946          4
 
   OK : terminaison, profondeur ≤ δ_max = 4.
 

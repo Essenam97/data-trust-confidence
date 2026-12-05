@@ -1,0 +1,33 @@
+Data Trust Confidence — implémentation de référence
+
+Ce dépôt contient, dans le dossier `lineage/`, des artefacts dérivés de
+projets tiers. Provenance détaillée, commits et procédures de régénération :
+`lineage/README.md`.
+
+1. lineage/dbt-jaffle-shop-classic.manifest.json
+
+   Produit par `dbt parse` sur le projet dbt-labs/jaffle-shop-classic
+   (https://github.com/dbt-labs/jaffle-shop-classic), commit
+   fd7bfacae4f497ff044a6a0275268676bf1b64c3.
+   Copyright dbt Labs, Inc. Distribué sous Apache License 2.0.
+   Le fichier est inclus sans modification.
+
+2. lineage/openlineage-marquez-food-delivery.json
+
+   Copie de `docker/metadata.template.json` du projet MarquezProject/marquez
+   (https://github.com/MarquezProject/marquez), commit
+   180f37b22387146187af1ef0279e3ee1d1ccd789.
+   Copyright contributeurs du projet Marquez. Distribué sous Apache License 2.0.
+   Le fichier est inclus sans modification, seul son nom a changé.
+
+3. lineage/dbt-jaffle-shop-3.0.bundle.json
+
+   Graphe dérivé du projet dbt-labs/jaffle-shop
+   (https://github.com/dbt-labs/jaffle-shop), commit
+   5beb145b00f5465ec759cfcdd9745e858818cf95. Ce dépôt ne porte pas de fichier
+   de licence ; son `manifest.json`, qui contient le code SQL des modèles,
+   n'est donc pas redistribué. Le bundle ne contient que des noms de jeux de
+   données, des arêtes typées et des compteurs de preuves.
+
+Une copie de l'Apache License 2.0 est disponible à l'adresse
+http://www.apache.org/licenses/LICENSE-2.0

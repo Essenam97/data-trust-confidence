@@ -11,10 +11,12 @@ Modules :
     engine      moteur DTC — propagation non transitive, plafonnements
     baselines   modèles de comparaison
     scenarios   générateurs de scénarios reproductibles
+    importers   import de lignage réel (dbt manifest, OpenLineage)
     experiment  harnais et métriques
 
 Propriétés démontrées : voir PROPRIETES.md
 Vérification empirique : python3 proofs_check.py
+Évaluation sur lignage réel : python3 real_lineage.py
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"

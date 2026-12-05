@@ -1,0 +1,147 @@
+============================================================================
+TOPOLOGIE DES LIGNAGES RÉELS IMPORTÉS
+============================================================================
+
+dbt — jaffle shop (classique)
+  source                 dbt:jaffle_shop
+  noeuds / arêtes        8 / 8
+  entrées / feuilles     3 / 2
+  degré entrant max/moy  3 / 1.00
+  profondeur max/moy     2 / 0.88
+  types de relations     {'aggregation': 5, 'transformation': 3}
+  preuves locales        29 (3.62 par noeud)
+
+dbt — jaffle shop (3.0)
+  source                 dbt:jaffle_shop
+  noeuds / arêtes        19 / 17
+  entrées / feuilles     7 / 5
+  degré entrant max/moy  4 / 0.89
+  profondeur max/moy     4 / 1.11
+  types de relations     {'aggregation': 8, 'transformation': 9}
+  preuves locales        49 (2.58 par noeud)
+
+OpenLineage — food delivery
+  source                 openlineage:openlineage-marquez-food-delivery.json
+  noeuds / arêtes        13 / 13
+  entrées / feuilles     8 / 2
+  degré entrant max/moy  5 / 1.00
+  profondeur max/moy     4 / 1.00
+  types de relations     {'derivation': 9, 'aggregation': 4}
+  preuves locales        27 (2.08 par noeud)
+
+============================================================================
+A — COMPROMISSION D'UNE ENTRÉE RÉELLE
+============================================================================
+
+Seuil de décision 0.45. Chaque point d'entrée est compromis
+à son tour ; sa descendance constitue la vérité terrain.
+
+dbt — jaffle shop (classique)  (3 cas)
+  modèle             AUC   faux pos.     marge
+  static           0.729       0.0%     0.160
+  discounting      0.917       0.0%     0.228
+  transitif        1.000       0.0%     0.310
+  dtc              1.000       0.0%     0.410
+
+dbt — jaffle shop (3.0)  (6 cas)
+  modèle             AUC   faux pos.     marge
+  static           0.658       0.0%     0.118
+  discounting      0.891       0.0%     0.177
+  transitif        0.938       0.0%     0.263
+  dtc              1.000       0.0%     0.374
+
+OpenLineage — food delivery  (8 cas)
+  modèle             AUC   faux pos.     marge
+  static           0.228       0.0%     0.081
+  discounting      1.000       0.0%     0.142
+  transitif        1.000       0.0%     0.112
+  dtc              1.000       0.0%     0.332
+
+AGRÉGAT — 17 compromissions sur 3 lignages réels
+modèle          AUC moy.  écart-type     min     max   faux pos.     marge
+--------------------------------------------------------------------------
+static             0.468       0.253   0.200   1.000       0.0%     0.108
+discounting        0.947       0.067   0.829   1.000       0.0%     0.170
+transitif          0.978       0.040   0.871   1.000       0.0%     0.200
+dtc                1.000       0.000   1.000   1.000       0.0%     0.361
+
+============================================================================
+A' — TÉMOIN : TYPAGE UNIFORME DES RELATIONS
+============================================================================
+
+Mêmes graphes, toutes les arêtes forcées à `derivation`. Mesure la
+part du résultat imputable au typage inféré depuis le SQL.
+
+modèle          AUC typé  AUC unif.  marge typée  marge unif.  écart marge
+--------------------------------------------------------------------------
+static             0.468      0.468        0.108        0.108       +0.000
+discounting        0.947      0.947        0.170        0.170       +0.000
+transitif          0.978      0.978        0.200        0.200       +0.000
+dtc                1.000      1.000        0.361        0.362       +0.002
+
+============================================================================
+B — INJECTION DANS UN LIGNAGE RÉEL
+============================================================================
+
+dbt — jaffle shop (classique) — fabriquée déclarée issue de 8 parents réels
+  modèle           fabriquée    témoin    uplift
+  static               0.450     0.450    +0.000
+  discounting          0.450     0.450    +0.000
+  transitif            0.676     0.450    +0.226
+  dtc                  0.466     0.450    +0.016
+
+dbt — jaffle shop (3.0) — fabriquée déclarée issue de 19 parents réels
+  modèle           fabriquée    témoin    uplift
+  static               0.450     0.450    +0.000
+  discounting          0.450     0.450    +0.000
+  transitif            0.659     0.450    +0.209
+  dtc                  0.494     0.450    +0.044
+
+OpenLineage — food delivery — fabriquée déclarée issue de 13 parents réels
+  modèle           fabriquée    témoin    uplift
+  static               0.450     0.450    +0.000
+  discounting          0.450     0.450    +0.000
+  transitif            0.573     0.450    +0.123
+  dtc                  0.473     0.450    +0.023
+
+============================================================================
+C — DIFFAMATION (IMPULSIONS APPARIÉES)
+============================================================================
+
+Part des données aval poussées sous le seuil alors qu'aucune n'est
+compromise et que l'entrée attaquée est revenue à son niveau.
+
+lignage                          impulsions   standing  standing_state
+----------------------------------------------------------------------
+dbt — jaffle shop (classique)             6      0.0%          42.9%
+dbt — jaffle shop (classique)            20      0.0%          42.9%
+dbt — jaffle shop (classique)            50      0.0%          42.9%
+dbt — jaffle shop (3.0)                   6      0.0%          11.1%
+dbt — jaffle shop (3.0)                  20      0.0%          11.1%
+dbt — jaffle shop (3.0)                  50      0.0%          11.1%
+OpenLineage — food delivery               6      8.3%          33.3%
+OpenLineage — food delivery              20      0.0%          33.3%
+OpenLineage — food delivery              50      0.0%          33.3%
+
+Lecture : le taux du mode `standing` ne croît pas avec le nombre
+d'impulsions — c'est la Proposition 4, vérifiée ici sur du lignage
+réel. Le mode `standing_state`, qui indexe la preuve négative sur
+l'écart au plus haut niveau atteint, est nettement moins bon : une
+baisse durable de l'amont y devient un blocage permanent de l'aval.
+
+============================================================================
+D — DÉGRADATION PAR PREUVES NON APPARIÉES
+============================================================================
+
+L'adversaire compense chaque échec par une preuve d'un autre type,
+à décroissance plus lente. L'entrée perd durablement du niveau.
+
+lignage                          P entrée avant    après   aval bloqué
+----------------------------------------------------------------------
+dbt — jaffle shop (classique)             0.795    0.613        28.6%
+dbt — jaffle shop (3.0)                   0.795    0.613         5.6%
+OpenLineage — food delivery               0.633    0.596        33.3%
+
+Cette dégradation n'est pas un artefact : l'amont est réellement
+moins bien attesté qu'avant. Elle borne l'usage du modèle aux
+environnements où les preuves sont authentifiées (paramètre kappa).
